@@ -24,10 +24,11 @@ npm test
 - Use Floor plan to drag objects; use 3D to orbit and inspect exterior, roof-off, framing, or interior cutaway views.
 - Open Planning for footprint/door-access conflicts, selected-object wall clearances, and saved two-point measurements. Nearby edges and centerlines snap while dragging; Planning can turn alignment off.
 - Use Layers to hide or lock groups. Locked objects stay selectable for inspection. Reorder objects or assign a different design layer in the item inspector.
-- Open Ideas for a footprint wizard or four curated starter layouts. Preview first; Apply replaces the design and Undo restores it.
+- Open Ideas for a footprint wizard or five curated starter layouts, including the night-lit After-hours retreat. Preview first; Apply replaces the design and Undo restores it.
+- Open Render studio for a GPU view with real wall openings, timber/steel framing, PBR finishes, glazing, shadows and polished floor reflections. Save camera compositions or export a 2560×1707 PNG.
 - Changes autosave in this browser. Use undo/redo while experimenting. Export JSON for a portable backup, PNG for a picture, or a self-contained link to share a copy.
 
-Walk inside for an eye-level perspective with collision, keyboard/touch navigation and reset/exit. Lighting offers day, dusk and night. My designs stores named snapshots with remix, explicit update and recoverable archive on this browser/device; cloud sync is not enabled. The canvas preview uses editable planning dimensions rather than CAD or engineering calculations. Photorealistic still rendering is a separate roadmap milestone. The classic cost estimator remains a separate workflow; it does not yet price the new shell/lean-to settings. Existing classic named saves remain in their original browser storage.
+Walk inside for an eye-level perspective with collision, keyboard/touch navigation and reset/exit. Lighting offers day, dusk and night. My designs stores named snapshots with remix, explicit update and recoverable archive on this browser/device; cloud sync is not enabled. The canvas preview uses editable planning dimensions rather than CAD or engineering calculations. Render studio is a raster presentation preview with procedural assets; the supplied photorealistic target, upper levels and final-quality rendering remain roadmap milestones. It requires WebGL2; the original planning tools remain available as a fallback. The classic cost estimator remains a separate workflow; it does not yet price the new shell/lean-to settings. Existing classic named saves remain in their original browser storage.
 
 ## Product and implementation records
 
@@ -35,6 +36,7 @@ Walk inside for an eye-level perspective with collision, keyboard/touch navigati
 - [Design decisions](docs/ux-design.md)
 - [Implementation plan](docs/ux-implementation-plan.md)
 - [Delivery progress and verification](docs/ux-progress.md)
+- [Presentation renderer plan](docs/presentation-renderer-plan.md)
 - [Immersive delivery plan](docs/immersive-experience-plan.md)
 - [Rendering quality target and roadmap](docs/rendering-vision.md)
 - [Reference UX audit](docs/reference-ux-audit.md)
@@ -43,4 +45,4 @@ Walk inside for an eye-level perspective with collision, keyboard/touch navigati
 
 ## Code map
 
-`designer-model.js` owns validated documents, opening geometry, migration, history and share encoding. `designer-scene.js` renders the 3D model without changing the document. `designer.js` connects controls and pointer interactions. `designer-tools.js` contains input/coordinate helpers. `designer-planning.js` owns warnings, distances, clearances and alignment; `designer-starters.js` owns curated/wizard layouts; `designer-panels.js` renders their semantic controls. `designer-walk.js` owns camera/collision/perspective rendering, `designer-library.js` owns atomic named-snapshot storage, and `designer-experience-panels.js` supplies their controls. Tests use Node's built-in runner; no browser package is required for the automated suite. Desktop and mobile browser verification is recorded separately in the progress document.
+`designer-model.js` owns validated documents, opening geometry, migration, history and share encoding. `designer-scene.js` renders the 3D model without changing the document. `designer.js` connects controls and pointer interactions. `designer-tools.js` contains input/coordinate helpers. `designer-planning.js` owns warnings, distances, clearances and alignment; `designer-starters.js` owns curated/wizard layouts; `designer-panels.js` renders their semantic controls. `designer-walk.js` owns camera/collision/perspective rendering, `designer-library.js` owns atomic named-snapshot storage, and `designer-experience-panels.js` supplies their controls. `designer-presentation.js` is the GPU adapter; `designer-architecture.js`, `designer-furnishings.js` and `designer-vehicles.js` emit dimensioned scene primitives. Pinned Three.js runtime/license live in `vendor/three`. Tests use Node's built-in runner; no browser package is required for the automated suite. Desktop and mobile browser verification is recorded separately in the progress document.

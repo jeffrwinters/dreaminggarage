@@ -78,7 +78,8 @@
         measurements: [],
         porches: Object.fromEntries(WALLS.map(wall => [wall, {enabled:false,depth:8,drop:1,pitch:1.5,inset:0,railing:false}])),
         porchCorners: {ne:true,nw:true,se:true,sw:true},
-        lighting: {time:'day',interior:true,exterior:true,landscape:true}
+        lighting: {time:'day',interior:true,exterior:true,landscape:true},
+        presentation: {wallFinish:'steel',framing:'timber',floor:'polished',doorsOpen:true,roofVisible:true,exposure:1,cameras:[]}
       },
       items: []
     };
@@ -130,7 +131,7 @@
       roofPitch: number(raw.roofPitch, base.roofPitch, 1, 12, 'Roof pitch'),
       environment: choice(raw.environment, base.environment, ['meadow', 'desert', 'studio'], 'Environment'),
       labels: boolean(raw.labels, base.labels, 'Labels'), snap: boolean(raw.snap, base.snap, 'Snap'),
-      colors: {}, cost: {}, leanTos: {}, layers: {}, measurements: [],porches:{},porchCorners:{},lighting:{}
+      colors: {}, cost: {}, leanTos: {}, layers: {}, measurements: [],porches:{},porchCorners:{},lighting:{},presentation:{}
     };
     state.wainscotHeight = number(raw.wainscotHeight, Math.min(base.wainscotHeight, state.wallHeight), 0, state.wallHeight, 'Wainscot height');
     const colors = raw.colors === undefined ? {} : object(raw.colors, 'Colors');
@@ -140,6 +141,11 @@
     const lighting=raw.lighting===undefined?{}:object(raw.lighting,'Lighting');
     state.lighting.time=choice(lighting.time,'day',['day','dusk','night'],'Lighting time');
     for(const key of ['interior','exterior','landscape'])state.lighting[key]=boolean(lighting[key],true,`${key} lighting`);
+    const presentation=raw.presentation===undefined?{}:object(raw.presentation,'Presentation');
+    state.presentation={wallFinish:choice(presentation.wallFinish,'steel',['steel','timber','drywall'],'Wall finish'),framing:choice(presentation.framing,'timber',['timber','steel'],'Framing material'),floor:choice(presentation.floor,'polished',['polished','matte'],'Floor finish'),doorsOpen:boolean(presentation.doorsOpen,true,'Open doors'),roofVisible:boolean(presentation.roofVisible,true,'Show roof'),exposure:number(presentation.exposure,1,.3,2.5,'Exposure'),cameras:[]};
+    if(presentation.cameras!==undefined&&!Array.isArray(presentation.cameras))throw Error('Saved cameras must be a list.');
+    if((presentation.cameras||[]).length>8)throw Error('Keep at most 8 saved cameras.');
+    state.presentation.cameras=(presentation.cameras||[]).map(c=>{object(c,'Saved camera');const vector=(v,label)=>{if(!Array.isArray(v)||v.length!==3||v.some(n=>typeof n!=='number'||!Number.isFinite(n)))throw Error(label+' must have three coordinates.');return v.map(n=>number(n,undefined,-5000,5000,label));};return{name:text(c.name,'Camera',50,'Camera name'),position:vector(c.position,'Camera position'),target:vector(c.target,'Camera target'),fov:number(c.fov,50,20,100,'Camera lens')};});
     const layers = raw.layers === undefined ? {} : object(raw.layers, 'Layers');
     for (const {id} of LAYERS) {
       const source = layers[id] === undefined ? {} : object(layers[id], `${id} layer`);
@@ -218,6 +224,7 @@
     if (patch.colors !== undefined) raw.colors = { ...previous.state.colors, ...object(patch.colors, 'Colors') };
     if (patch.cost !== undefined) raw.cost = { ...previous.state.cost, ...object(patch.cost, 'Cost assumptions') };
     if(patch.lighting!==undefined)raw.lighting={...previous.state.lighting,...object(patch.lighting,'Lighting')};
+    if(patch.presentation!==undefined)raw.presentation={...previous.state.presentation,...object(patch.presentation,'Presentation')};
     if(patch.porchCorners!==undefined)raw.porchCorners={...previous.state.porchCorners,...object(patch.porchCorners,'Porch corners')};
     if(patch.porches!==undefined){object(patch.porches,'Porches');raw.porches=Object.fromEntries(WALLS.map(wall=>[wall,{...previous.state.porches[wall],...(patch.porches[wall]===undefined?{}:object(patch.porches[wall],`${wall} porch`))}]));}
     if (patch.layers !== undefined) {

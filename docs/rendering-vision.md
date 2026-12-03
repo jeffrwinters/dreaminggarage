@@ -40,3 +40,9 @@ The third feature batch advances eye-level navigation, richer procedural geometr
 - Are lofts/offices and finished interiors required in the first presentation-rendering release?
 - How should render jobs and assets be stored and shared across devices?
 - Should AI-assisted finishing be available as an optional presentation mode? Any such mode must preserve design identity and disclose its consistency limits.
+
+## Presentation preview milestone delivered
+
+The fourth batch implements a GPU scene adapter in `designer-presentation.js`, backed by `designer-architecture.js`, `designer-furnishings.js` and `designer-vehicles.js`. It adds real openings/open overhead doors, exposed framing, separate interior lining, procedural PBR materials, raster shadows, planar floor/driveway reflections, saved cameras and PNG output. “After-hours retreat” provides a reference-inspired layout to explore.
+
+This advances R-01–07 without closing every acceptance criterion: stable document object IDs and a fully unified editable scene remain to do; no loft/stairs, production asset catalog, indirect lighting, progressive rendering, render queue or cloud jobs yet. The renderer uses the same floorplan dimensions rather than inventing details through image generation. The normal planner remains available on devices without WebGL2.

@@ -64,3 +64,9 @@ These are intentionally nonblocking; current assumptions are implementation deci
 ## Boundaries
 
 No external quote submission, email sending, new accounts, or pricing commitments are part of these feature batches. The user authorized deployment after the first batch and continued the same delivery workflow for the second. Existing cost tools stay available through a preserved classic planner. A self-contained share URL includes the design and should be treated as public to anyone receiving it.
+
+## Fourth delivery: floorplan-driven presentation
+
+GPU Render studio and the After-hours retreat starter are implemented. This advances UX-22/R-01–07: shared geometry adapter, architectural detail, procedural PBR finishes/objects, shadows/reflections, saved cameras and high-resolution PNG. Detailed acceptance limits and verification are in `ux-progress.md`; full photorealistic output remains open.
+
+Next rendering priorities: editable room topology and upper levels/stairs; stable object identities and shared asset transforms; higher-quality licensed furnishings/vehicles; improved soft/indirect illumination; lens/exposure/material controls; optional progressive final-quality still rendering. Questions about hosting, budget and assets remain queued.

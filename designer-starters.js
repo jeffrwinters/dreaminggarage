@@ -24,6 +24,10 @@
     {id:'woodworking-studio',title:'Woodworking studio',description:'40 × 60 ft · table saw, band saw, assembly benches and a separate office.',width:40,depth:60,tags:['Woodworking','Office','Assembly space'],build:()=>shell(40,60,[
       item('tablesaw','Table saw working footprint',6,12,8,8),item('bandsaw','Band saw working footprint',24,12,4,4),item('bench','Assembly workbench',7,31,8,3),item('bench','Wall workbench',33,23,3,8),item('toolbox','Tool storage',22,33,6,3),item('office','Design office',4,43,12,12)
     ],[[4,12]])},
+    {id:'after-hours-retreat',title:'After-hours retreat',description:'50 × 60 ft · open-front night scene with a red coupe, motorcycles, lounge, kitchenette and glazed office.',width:50,depth:60,tags:['Night render','Lounge','Office'],build:()=>{
+      const doc=shell(50,60,[item('car','Weekend coupe',11,13,7.5,16),item('motorcycle','Trail bike',27,14,3,8),item('motorcycle','Road bike',34,16,3,8),item('couch','Leather lounge',4,39,8,4),item('bar','Kitchenette',3,53,13,3),item('bath','Bathroom',20,48,8,8),item('office','Glazed workshop office',32,42,14,14),item('bench','Workshop bench',42,29,3,10)],[[5,40]]);
+      doc.items[0].color='#9c3032';doc.items[1].color='#71a538';doc.items[2].color='#303c44';doc.items[3].color='#8a5b35';doc.state.wallHeight=14;doc.items.find(o=>o.t==='door').openingHeight=12;doc.state.colors={wall:'#3f484d',roof:'#252e35',trim:'#182229',wainscot:'#252f36'};doc.state.lighting.time='night';doc.state.presentation={...doc.state.presentation,wallFinish:'drywall',exposure:.9};return M.normalize(doc);
+    }},
     {id:'enthusiast-auto-shop',title:'Enthusiast auto shop',description:'50 × 80 ft · two cars, an independent lift bay, tools and a 12 ft office.',width:50,depth:80,tags:['Two cars','Lift','Office'],build:()=>shell(50,80,[
       item('car','Project car',5,8,8,16),item('car','Daily driver',20,8,8,16),item('lift','Service lift bay',34,8,12,22),item('bench','Mechanic workbench',40,43,3,8),item('toolbox','Mechanic tool chest',29,46,6,3),item('office','Shop office',5,61,12,12)
     ],[[3,12],[18,12],[33,14]])}

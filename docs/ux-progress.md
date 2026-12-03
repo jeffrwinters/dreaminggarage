@@ -80,3 +80,20 @@ Verification: `npm test` **137 passed, 0 failed**. Independent review found save
 Chrome desktop checked perspective navigation, movement/look controls, night lighting, front/right joined porches with railings, named save, remix and archive/restore. Mobile 390×844 checked reachable mode, movement/look/reset/exit controls and layout. Viewport override reset afterward. No application errors reported during these checks. File/download automation limits from previous delivery remain unchanged.
 
 Rendering images supplied by the user are documented as the ultimate target; this release does not claim photorealistic output. Next architectural work is the shared scene/material/asset pipeline, with floorplan consistency preserved across interior and exterior views.
+
+## Fourth delivery: presentation renderer
+
+Delivered a local GPU preview adapter, not a final photorealistic renderer. This batch advances R-01–07 using the same saved shell/item dimensions: deterministic primitive scene descriptions, detailed shell/openings/framing, procedural PBR materials/assets, direct lighting/shadows and planar reflections, named camera compositions and 2560×1707 PNG output. Persistent scene object IDs across reorder, upper floors/stairs, licensed production models, indirect illumination/path tracing and cloud render jobs remain open.
+
+| Capability | Evidence and limits |
+|---|---|
+| Render studio | Lazy-loaded self-hosted Three.js0.187.0 WebGL view; original canvas planner/walkthrough remain available. GPU failure displays retry/return controls. Rendering runs on camera change rather than continuously redrawing a static view. |
+| Architecture | True wall holes, independent exterior/inside lining, timber/steel trusses/purlins/posts, glazing/mullions, open/closed overhead doors and tracks; roofs can be hidden. Dimensions derived from document feet. |
+| Materials and light | Procedural wood/metal/concrete, glass, glossy vehicle paint, day/dusk/night, bounded practical lights and shadow maps, polished floor/driveway reflection. Matte disables planar reflection. This is raster lighting with an environment map; no solved indirect light. |
+| Furnishings and vehicles | Glazed office with desk/chair/shelves; bath fixtures; kitchenette/fridge; sofa; curved cars/pickups and motorcycles/SXS. Geometry scales to saved footprints and follows hidden layers. Still procedural, not production asset models. |
+| Cameras and export | Four presets, orbit/pan/zoom, up to8 named views in design history/JSON/share/library; PNG changes output aspect to3:2 without changing the saved view. Source refresh before export prevents stale-design images. |
+| After-hours retreat | Fifth curated starter: red coupe, motorcycles, lounge/kitchenette, bathroom and glazed office in a night-lit open-front garage. Preview/apply/Undo use existing flow. No upper office is implied. |
+
+Lean verification: only **8 new focused tests**, full suite **145 passed, 0 failed**. Geometry bounds/holes/visibility, footprint/rotation consistency and presentation/camera persistence covered; existing tests retained. Chrome desktop and390×844 mobile inspected GPU exteriors/interiors, material and roof/door toggles, day/night, saved-camera reload/restore, Undo and editor transitions. Native PNG download independently read from Downloads: **2560×1707**,3,706,488bytes; image visually inspected. Extension download-event reporting remained unavailable; the file itself was verified. Extension messaging errors followed download automation; no app-script or shader failures were found. A removed Three.js soft-shadow constant was replaced with supported PCFShadowMap.
+
+Independent review found stale exports after leaving studio and editing; fixed by updating from the current document immediately before capture. Questions remain queued in the rendering vision and presentation plan. No reference images or external model/texture assets were uploaded or copied into the public repository.

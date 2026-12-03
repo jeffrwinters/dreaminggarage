@@ -13,9 +13,9 @@ function fits(doc){
   const openings=doc.items.filter(opening);
   for(let i=0;i<openings.length;i++)for(let j=i+1;j<openings.length;j++){const a=openings[i],b=openings[j];if(a.wall===b.wall)assert.ok(a.offset+a.openingWidth<=b.offset||b.offset+b.openingWidth<=a.offset,'openings do not overlap');}
 }
-test('four named curated starters validate, fit and match metadata',()=>{
+test('five named curated starters validate, fit and match metadata',()=>{
   assert.equal(typeof S.list,'function');assert.equal(typeof S.get,'function');
-  const list=S.list();assert.equal(list.length,4);assert.equal(new Set(list.map(v=>v.id)).size,4);
+  const list=S.list();assert.equal(list.length,5);assert.equal(new Set(list.map(v=>v.id)).size,5);
   for(const entry of list){assert.ok(entry.title&&entry.description&&entry.tags.length);const doc=S.get(entry.id);fits(doc);assert.equal(doc.state.shopW,entry.width);assert.equal(doc.state.shopD,entry.depth);}
 });
 test('curated documents and metadata are independent and unknown ids reject',()=>{
