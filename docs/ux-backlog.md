@@ -25,7 +25,9 @@ This backlog supersedes the ordering in `garage-dreaming-roadmap.md`. That file 
 | UX-09 | Experiment safely | Undo/redo for model edits including drag; keyboard shortcuts ignore typing fields; selection inspector with descriptive actions; help distinguishes object editing from camera movement. | 02–08 |
 | UX-10 | Return to and share a design | Local autosave with visible status and restore; explicit save; versioned JSON export/import with validation and legacy import; URL share that works without a backend; PNG download; storage/import failures leave current design intact. | 09 |
 
-## Next delivery
+## Second delivery: practical planning
+
+**UX-11 through UX-15 are implemented.** See `planning-experience-plan.md` and the second-delivery ledger in `ux-progress.md` for scope and verification. UX-16 onward remain queued.
 
 | ID | Feature | Acceptance direction |
 |---|---|---|
@@ -56,4 +58,4 @@ These are intentionally nonblocking; current assumptions are implementation deci
 
 ## Boundaries
 
-No external quote submission, email sending, production deployment, accounts, or pricing commitments are part of this batch. Existing cost tools stay available through a preserved classic planner. A self-contained share URL includes the design and should be treated as public to anyone receiving it.
+No external quote submission, email sending, new accounts, or pricing commitments are part of these feature batches. The user authorized deployment after the first batch and continued the same delivery workflow for the second. Existing cost tools stay available through a preserved classic planner. A self-contained share URL includes the design and should be treated as public to anyone receiving it.

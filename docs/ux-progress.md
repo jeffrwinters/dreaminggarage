@@ -45,4 +45,20 @@ The Chrome extension's file chooser automation requires its file-URL permission,
 - Preserve costs/AI in `classic.html`. Cost: new shell/lean-to settings are not yet part of pricing; integration remains UX-21.
 - Use one local autosave and self-contained share snapshots. Cost: no account sync or named cloud library; large designs should use JSON backups.
 
-Remaining product questions are queued in `ux-backlog.md`. No production deploy, remote push or merge was performed.
+Remaining product questions are queued in `ux-backlog.md`. After this first-delivery record, the user authorized deployment: commit `0353180` was fast-forwarded to main, pushed, and successfully deployed by GitHub Pages. Live Chrome verification passed.
+
+## Second delivery: UX-11 through UX-15
+
+Plan and decisions: `planning-experience-plan.md`. Work branch: `codex/planning-experience`.
+
+| Item | Status | Evidence |
+|---|---|---|
+| UX-11 Clearance and fit warnings | Complete | Boundary/overlap/door-zone tests; intentional vehicle-on-lift exemption; Chrome moved a car into a 3 ft door approach and showed an actionable warning. Hidden items are omitted. |
+| UX-12 Measurements and alignment | Complete | Two-point measure, cancel, delete, clear and undo; feet/inches labels; wall clearances; deterministic edge/center snapping with guide lines. Chrome saved a 30 ft aisle measurement. |
+| UX-13 Layers | Complete | Eight visible/locked groups; independent placement/group assignment; order controls; history/share migration; hidden objects excluded from rendering/picking/fitting; Chrome hid/showed vehicles and inspected a locked car with disabled controls. |
+| UX-14 Footprint wizard | Complete | Inputs for cars, boat/trailer, lift, woodworking, office, bath and lounge. 512 generated combinations tested for capacity/bounds/overlaps; preview/apply/undo controller tests. Chrome previewed and applied 70×70 for 4 cars, a 30 ft boat/trailer and office. |
+| UX-15 Inspiration starters | Complete | Four independent templates with SVG previews: weekend workshop, lake toy barn, woodworking studio and enthusiast auto shop. Chrome desktop/mobile preview, explicit Apply and Undo verified. |
+
+Verification: expanded suite **89 passed, 0 failed**; all first-delivery tests remain green. Syntax checks and whitespace checks pass. Desktop and 390×844 Chrome workflows exercised all three new panels, measuring, warning generation, locks and previews. Review identified an active-measurement lock bypass after Undo and stale pointer completion after Escape; both reproduced RED→GREEN. No material review findings remain open.
+
+Assumptions carried forward: 3 ft door approach is editable-code planning guidance, not a certified clearance; snapping tolerance is visual and capped at 1 ft; wizard favors comfortable single-row bays and may suggest a wide building; no structural engineering, immersive walking or account system is implied. These are documented implementation choices, not answers to the user's queued product questions.

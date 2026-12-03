@@ -8,6 +8,29 @@
   const WALLS = ['north', 'east', 'south', 'west'];
   const TYPES = new Set('car truck motorcycle sxs wakeboat bassboat lift bench toolbox tablesaw bandsaw door window office bath sim bar couch sign tree bush bed firepit grill driveway parking patio custom'.split(' '));
   const OUTSIDE = new Set('tree bush bed firepit grill driveway parking patio'.split(' '));
+  const LAYERS = Object.freeze([
+    {id:'shell',label:'Building shell'}, {id:'openings',label:'Doors & windows'},
+    {id:'vehicles',label:'Vehicles'}, {id:'workshop',label:'Workshop'},
+    {id:'rooms',label:'Rooms & lifestyle'}, {id:'landscaping',label:'Landscaping'},
+    {id:'property',label:'Property'}, {id:'dimensions',label:'Dimensions & measurements'}
+  ].map(layer => Object.freeze(layer)));
+  const OBJECT_GROUPS = ['openings','vehicles','workshop','rooms','landscaping','property'];
+  const GROUP_TYPES = {
+    openings: new Set('door window'.split(' ')),
+    vehicles: new Set('car truck motorcycle sxs wakeboat bassboat'.split(' ')),
+    workshop: new Set('lift bench toolbox tablesaw bandsaw'.split(' ')),
+    rooms: new Set('office bath sim bar couch sign'.split(' ')),
+    landscaping: new Set('tree bush bed firepit grill'.split(' ')),
+    property: new Set('driveway parking patio'.split(' '))
+  };
+  function layerKey(item) {
+    if (OBJECT_GROUPS.includes(item.group)) return item.group;
+    if (item.t === 'custom') return item.layer === 'property' ? 'property' : 'workshop';
+    for (const [key,types] of Object.entries(GROUP_TYPES)) if (types.has(item.t)) return key;
+    return 'workshop';
+  }
+  function isVisible(doc,item) { return doc.state.layers?.[layerKey(item)]?.visible !== false; }
+  function isLocked(doc,item) { return doc.state.layers?.[layerKey(item)]?.locked === true; }
   const MAX_TOKEN = 300000;
   const clone = value => JSON.parse(JSON.stringify(value));
   const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -50,7 +73,9 @@
         colors: { wall: '#dedbd2', roof: '#687681', trim: '#25323e', wainscot: '#354451' },
         wainscotHeight: 3, environment: 'meadow', labels: true, snap: true,
         cost: { slab: 9, construction: 35, insulation: 7, hvac: 6, electrical: 8, door: 1800, window: 650, contingency: 15, cooling: 18 },
-        leanTos: Object.fromEntries(WALLS.map(wall => [wall, { enabled: false, depth: 12, drop: 1, pitch: 2, inset: 0, enclosed: false }]))
+        leanTos: Object.fromEntries(WALLS.map(wall => [wall, { enabled: false, depth: 12, drop: 1, pitch: 2, inset: 0, enclosed: false }])),
+        layers: Object.fromEntries(LAYERS.map(layer => [layer.id, {visible:true,locked:false}])),
+        measurements: []
       },
       items: []
     };
@@ -102,13 +127,37 @@
       roofPitch: number(raw.roofPitch, base.roofPitch, 1, 12, 'Roof pitch'),
       environment: choice(raw.environment, base.environment, ['meadow', 'desert', 'studio'], 'Environment'),
       labels: boolean(raw.labels, base.labels, 'Labels'), snap: boolean(raw.snap, base.snap, 'Snap'),
-      colors: {}, cost: {}, leanTos: {}
+      colors: {}, cost: {}, leanTos: {}, layers: {}, measurements: []
     };
     state.wainscotHeight = number(raw.wainscotHeight, Math.min(base.wainscotHeight, state.wallHeight), 0, state.wallHeight, 'Wainscot height');
     const colors = raw.colors === undefined ? {} : object(raw.colors, 'Colors');
     for (const key of Object.keys(base.colors)) state.colors[key] = color(colors[key], base.colors[key], `${key} color`);
     const costs = raw.cost === undefined ? {} : object(raw.cost, 'Cost assumptions');
     for (const key of Object.keys(base.cost)) state.cost[key] = number(costs[key], base.cost[key], 0, 1000000, `${key} cost`);
+    const layers = raw.layers === undefined ? {} : object(raw.layers, 'Layers');
+    for (const {id} of LAYERS) {
+      const source = layers[id] === undefined ? {} : object(layers[id], `${id} layer`);
+      state.layers[id] = {
+        visible: boolean(source.visible, true, `${id} layer visibility`),
+        locked: boolean(source.locked, false, `${id} layer lock`)
+      };
+    }
+    const measurements = raw.measurements === undefined ? [] : raw.measurements;
+    if (!Array.isArray(measurements) || measurements.length > 100) throw new Error('Measurements must be a list of at most 100 entries.');
+    const measurementIds = new Set();
+    state.measurements = measurements.map((entry,i) => {
+      object(entry, `Measurement ${i + 1}`);
+      const id = text(entry.id, '', 60, 'Measurement ID');
+      if (!id.trim() || measurementIds.has(id)) throw new Error('Measurement IDs must be nonempty and unique.');
+      measurementIds.add(id);
+      const measurement = {id};
+      for (const key of ['x1','y1','x2','y2']) {
+        if (entry[key] === undefined) throw new Error(`Measurement ${key} is required.`);
+        measurement[key] = number(entry[key], 0, -1000, 1000, `Measurement ${key}`);
+      }
+      measurement.label = text(entry.label, '', 100, 'Measurement label');
+      return measurement;
+    });
     const leanTos = raw.leanTos === undefined ? {} : object(raw.leanTos, 'Extensions');
     for (const wall of WALLS) {
       const source = leanTos[wall] === undefined ? {} : object(leanTos[wall], `${wall} extension`);
@@ -141,6 +190,7 @@
           openingWidth: rawItem.openingWidth, openingHeight: rawItem.openingHeight, sill: rawItem.sill }, state);
         item.layer = 'building';
       }
+      if (rawItem.group !== undefined) item.group = choice(rawItem.group, undefined, OBJECT_GROUPS, 'Object group');
       return item;
     });
     return { version: 2, state, items };
@@ -151,6 +201,13 @@
     const raw = { ...previous.state, ...patch };
     if (patch.colors !== undefined) raw.colors = { ...previous.state.colors, ...object(patch.colors, 'Colors') };
     if (patch.cost !== undefined) raw.cost = { ...previous.state.cost, ...object(patch.cost, 'Cost assumptions') };
+    if (patch.layers !== undefined) {
+      object(patch.layers, 'Layers');
+      raw.layers = Object.fromEntries(LAYERS.map(({id}) => [id, {
+        ...previous.state.layers[id],
+        ...(patch.layers[id] === undefined ? {} : object(patch.layers[id], `${id} layer`))
+      }]));
+    }
     if (patch.leanTos !== undefined) {
       object(patch.leanTos, 'Extensions');
       raw.leanTos = Object.fromEntries(WALLS.map(wall => [wall, { ...previous.state.leanTos[wall], ...(patch.leanTos[wall] === undefined ? {} : object(patch.leanTos[wall], `${wall} extension`)) }]));
@@ -207,5 +264,5 @@
       return normalize(JSON.parse(json));
     } catch (error) { throw new Error(`Cannot open share link: ${error.message}`); }
   }
-  return { defaults, normalize, placeOpening, updateBuilding, createHistory, encode, decode };
+  return { defaults, normalize, placeOpening, updateBuilding, createHistory, encode, decode, LAYERS, layerKey, isVisible, isLocked };
 });

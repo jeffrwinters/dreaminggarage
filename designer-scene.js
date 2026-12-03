@@ -1,8 +1,8 @@
 /* Dependency-free axonometric scene. The renderer never mutates the design. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory();
-  else root.GarageScene=factory();
-})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./designer-model.js'));
+  else root.GarageScene=factory(root.GarageModel);
+})(typeof globalThis!=='undefined'?globalThis:this,function(Model){
   'use strict';
   const palette={wall:'#d2d0c5',roof:'#596773',trim:'#263746',wainscot:'#354b52'};
   const names={car:'Car',truck:'Truck',motorcycle:'Motorcycle',sxs:'Side by side',wakeboat:'Wake boat',bassboat:'Bass boat',lift:'Vehicle lift',bench:'Workbench',toolbox:'Toolbox',tablesaw:'Table saw',bandsaw:'Band saw',door:'Overhead door',window:'Window',office:'Office',bath:'Bathroom',sim:'Golf simulator',bar:'Bar',couch:'Couch',sign:'Sign',tree:'Tree',bush:'Bush',bed:'Flower bed',firepit:'Fire pit',grill:'Grill',driveway:'Driveway',parking:'Parking pad',patio:'Patio',custom:'Custom object'};
@@ -50,6 +50,7 @@
     const state=doc.state,W=state.shopW,D=state.shopD,H=state.wallHeight||12;
     const colors={...palette,...state.colors},mode=view.visibility||'exterior';
     const exterior=mode==='exterior',frame=mode==='frame';
+    const shellVisible=state.layers?.shell?.visible!==false;
     const faces=[],lines=[],objects=[];
     const face=(points,color,kind='body',stroke,surface,layer=0)=>faces.push({points,color,kind,stroke,surface,layer});
     const line=(points,color,width=1,surface,layer=0)=>lines.push({points,color,width,surface,layer});
@@ -60,6 +61,7 @@
     face([[0,D,-.14],[W,D,-.14],[W,D,-.6],[0,D,-.6]],'#a6b2ac','foundation');
     face([[W,0,-.14],[W,D,-.14],[W,D,-.6],[W,0,-.6]],'#96a59f','foundation');
 
+    if(shellVisible){
     for(const wall of ['north','east','south','west']){
       const near=visibleWall(wall,view),len=wallLengths[wall];
       const transform=(u,z,out=0)=>wallPoint(wall,u,out,z,state);
@@ -139,6 +141,7 @@
       }
       line([p(a,depth,outer),p(b,depth,outer)],colors.trim,3);
     }
+    }
 
     function box(x,y,w,d,z,color,kind='object',base=0){
       const p0=[x,y,base+z],p1=[x+w,y,base+z],p2=[x+w,y+d,base+z],p3=[x,y+d,base+z];
@@ -150,9 +153,10 @@
       return[p0,p1,p2,p3];
     }
     doc.items.forEach((o,index)=>{
+      if(Model&&!Model.isVisible(doc,o))return;
       if(o.t==='door'||o.t==='window'){
         const wall=o.wall||'north';
-        if(exterior&&!visibleWall(wall,view))return;
+        if(shellVisible&&exterior&&!visibleWall(wall,view))return;
         const offset=Number.isFinite(o.offset)?o.offset:(wall==='north'||wall==='south'?o.x:o.y);
         const width=wall==='north'||wall==='south'?o.w:o.h;
         const bottom=o.t==='door'?0:(o.sill===undefined?3:o.sill);
@@ -177,7 +181,7 @@
         return;
       }
       const centerInside=o.x+o.w/2>0&&o.x+o.w/2<W&&o.y+o.h/2>0&&o.y+o.h/2<D;
-      if(exterior&&centerInside&&o.layer!=='property')return;
+      if(shellVisible&&exterior&&centerInside&&o.layer!=='property')return;
       const x=o.x,y=o.y,w=o.w,d=o.h,z=heights[o.t]||4,col=o.color||'#82a4ad';
       let points;
       if(['car','truck','sxs'].includes(o.t)){
@@ -309,7 +313,7 @@
     if(selected){ctx.save();ctx.shadowColor='#f77c47';ctx.shadowBlur=12;polygon(selected.points,'rgba(255,129,72,.12)','#f4773f',3);ctx.restore();}
     // Dimension anchors explain the scale without competing with object labels.
     ctx.font='600 12px system-ui,sans-serif';ctx.fillStyle='#32483f';ctx.textAlign='center';
-    for(const [text,v] of [[`${state.shopW} ft`,[state.shopW/2,-4,0]],[`${state.shopD} ft`,[state.shopW+4,state.shopD/2,0]]]){
+    if(state.layers?.dimensions?.visible!==false)for(const [text,v] of [[`${state.shopW} ft`,[state.shopW/2,-4,0]],[`${state.shopD} ft`,[state.shopW+4,state.shopD/2,0]]]){
       const p=screen(v);ctx.fillText(text,p.x,p.y);
     }
     ctx.textAlign='left';

@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Designer · Garage Dreaming</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="designer.css">
-  <script defer src="designer-model.js"></script>
-  <script defer src="designer-tools.js"></script>
-  <script defer src="designer-scene.js"></script>
-  <script defer src="designer.js"></script>
+  <link rel="stylesheet" href="designer.css?v=planning-2">
+  <script defer src="designer-model.js?v=planning-2"></script>
+  <script defer src="designer-tools.js?v=planning-2"></script>
+  <script defer src="designer-planning.js?v=planning-2"></script>
+  <script defer src="designer-starters.js?v=planning-2"></script>
+  <script defer src="designer-panels.js?v=planning-2"></script>
+  <script defer src="designer-scene.js?v=planning-2"></script>
+  <script defer src="designer.js?v=planning-2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -29,6 +32,9 @@
         <button data-section="openings">▥ <span>Openings</span></button>
         <button data-section="objects">▧ <span>Objects</span></button>
         <button data-section="extensions">⊞ <span>Lean-tos</span></button>
+        <button data-section="planning">⌖ <span>Planning</span></button>
+        <button data-section="layers">▱ <span>Layers</span></button>
+        <button data-section="ideas">✧ <span>Ideas</span></button>
         <button data-section="save">↗ <span>Save</span></button>
       </nav>
       <div id="panel" class="panel"></div>
@@ -39,13 +45,14 @@
       <div class="scene-heading"><span class="eyebrow">THE POSSIBILITIES START HERE</span><h2 id="scene-title">Your dream garage</h2><span id="dimensions" class="dimension-summary"></span></div>
       <div class="scene-top"><div class="view-control"><label for="visibility">Model view</label><select id="visibility"><option value="exterior">Exterior</option><option value="roof-off">Roof off</option><option value="frame">Framing</option><option value="inside">Interior cutaway</option></select></div></div>
       <div id="selection-chip" class="selection-chip" hidden><span id="selection-name"></span><button data-action="inspect">Edit item ↗</button><button data-action="deselect" aria-label="Clear selection">×</button></div>
+      <div id="measure-status" class="measure-status" role="status" hidden></div>
       <div class="camera-presets" role="group" aria-label="Camera presets"><button data-action="preset" data-value="front">Front</button><button data-action="preset" data-value="right">Right</button><button data-action="preset" data-value="back">Back</button><button data-action="preset" data-value="left">Left</button></div>
-      <div class="scene-bottom"><button class="primary mobile-only" data-action="open-panel">Customize <span aria-hidden="true">↗</span></button><div class="canvas-hint" id="canvas-hint">Drag to orbit · Scroll to zoom · Click an item to select</div><div class="camera-tools" role="group" aria-label="Camera tools"><button id="orbit-tool" class="selected" data-action="tool" data-value="orbit" title="Orbit or select" aria-label="Orbit or select">↻</button><button id="pan-tool" data-action="tool" data-value="pan" title="Pan view" aria-label="Pan view">✥</button><span></span><button data-action="zoom-out" aria-label="Zoom out">−</button><button data-action="zoom-in" aria-label="Zoom in">+</button><button data-action="fit" title="Fit model (F)" aria-label="Fit model">⛶</button></div></div>
+      <div class="scene-bottom"><button class="primary mobile-only" data-action="open-panel">Customize <span aria-hidden="true">↗</span></button><div class="canvas-hint" id="canvas-hint">Drag to orbit · Scroll to zoom · Click an item to select</div><div class="camera-tools" role="group" aria-label="Camera tools"><button id="orbit-tool" class="selected" data-action="tool" data-value="orbit" title="Orbit or select" aria-label="Orbit or select">↻</button><button id="pan-tool" data-action="tool" data-value="pan" title="Pan view" aria-label="Pan view">✥</button><button id="measure-tool" data-action="measure-toggle" title="Measure two points in plan" aria-label="Measure two points">⌖</button><span></span><button data-action="zoom-out" aria-label="Zoom out">−</button><button data-action="zoom-in" aria-label="Zoom in">+</button><button data-action="fit" title="Fit model (F)" aria-label="Fit model">⛶</button></div></div>
       <div class="planning-note">Dream freely. Verify dimensions and construction details with your builder.</div>
     </main>
   </div>
   <div class="toast" id="toast" role="status" hidden></div>
-  <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-heading"><h2 id="help-title">A little room to explore.</h2><button data-action="close-help" aria-label="Close help">×</button></div><p>Start with a footprint, choose your finishes, then make it your own.</p><dl><dt>Move around</dt><dd>In 3D, drag to orbit. Choose the pan tool to move the view. Scroll or pinch to zoom. F fits the building.</dd><dt>Arrange your space</dt><dd>Switch to Floor plan to drag objects. Click an item or choose it in the Objects list to edit exact dimensions. Doors and windows stay attached to their wall.</dd><dt>Look inside</dt><dd>Roof off exposes your layout. Framing reveals the structure. Interior cutaway hides the front walls for a clearer view inside.</dd><dt>Try something</dt><dd>Undo: Ctrl/⌘ Z. Redo: Ctrl/⌘ Shift Z. Delete removes the selected item. Shortcuts pause while you type.</dd><dt>Keep your ideas</dt><dd>Changes save in this browser. Export a JSON backup or create a share link. Anyone with the link can load the design. Browser storage does not sync between devices.</dd></dl><button class="primary" data-action="close-help">Let's build</button></dialog>
+  <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-heading"><h2 id="help-title">A little room to explore.</h2><button data-action="close-help" aria-label="Close help">×</button></div><p>Start with a footprint, choose your finishes, then make it your own.</p><dl><dt>Move around</dt><dd>In 3D, drag to orbit. Choose the pan tool to move the view. Scroll or pinch to zoom. F fits the building.</dd><dt>Arrange your space</dt><dd>Switch to Floor plan to drag objects. Click an item or choose it in the Objects list to edit exact dimensions. Doors and windows stay attached to their wall. Nearby edges and centerlines attract items while you drag; turn alignment off in Planning.</dd><dt>Check the fit</dt><dd>Planning lists visible overlaps, objects outside the footprint, and items in a 3 ft interior door-access zone. Choose a warning to inspect it. Use the measurement tool, then click or tap two points. Escape cancels an unfinished measurement.</dd><dt>Organize and explore</dt><dd>Layers can be hidden or locked. Hidden objects stay in your saved design; locked objects can be inspected but cannot be edited. Ideas offers a sizing wizard and starter layouts. Preview first, then choose Use this layout to replace your design. Undo restores the previous one.</dd><dt>Look inside</dt><dd>Roof off exposes your layout. Framing reveals the structure. Interior cutaway hides the front walls for a clearer view inside.</dd><dt>Try something</dt><dd>Undo: Ctrl/⌘ Z. Redo: Ctrl/⌘ Shift Z. Delete removes the selected item. Shortcuts pause while you type.</dd><dt>Keep your ideas</dt><dd>Changes save in this browser. Export a JSON backup or create a share link. Anyone with the link can load the design. Browser storage does not sync between devices.</dd></dl><button class="primary" data-action="close-help">Let's build</button></dialog>
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <noscript>This designer needs JavaScript. Enable it to build your garage.</noscript>
 </body>

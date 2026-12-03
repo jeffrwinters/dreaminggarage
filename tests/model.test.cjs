@@ -151,3 +151,50 @@ test('minimum and maximum shells render finite nonmutating geometry',()=>{
     }
   }
 });
+
+test('legacy designs get independent visible unlocked layers and empty measurements',()=>{
+  const a=M.normalize({state:{},items:[]}),b=M.defaults();
+  assert.deepEqual(M.LAYERS.map(l=>l.id),['shell','openings','vehicles','workshop','rooms','landscaping','property','dimensions']);
+  for(const layer of M.LAYERS)assert.deepEqual(a.state.layers[layer.id],{visible:true,locked:false});
+  assert.deepEqual(a.state.measurements,[]);
+  a.state.layers.vehicles.visible=false;a.state.measurements.push({id:'one'});
+  assert.equal(b.state.layers.vehicles.visible,true);assert.equal(b.state.measurements.length,0);
+});
+test('layer mapping covers every catalog type and separates group from placement',()=>{
+  const groups={openings:'door window',vehicles:'car truck motorcycle sxs wakeboat bassboat',workshop:'lift bench toolbox tablesaw bandsaw custom',rooms:'office bath sim bar couch sign',landscaping:'tree bush bed firepit grill',property:'driveway parking patio'};
+  for(const [group,types] of Object.entries(groups))for(const t of types.split(' '))assert.equal(M.layerKey({t}),group,`${t} maps to ${group}`);
+  assert.equal(M.layerKey({t:'custom',layer:'property'}),'property');
+  assert.equal(M.layerKey({t:'car',layer:'property'}),'vehicles');
+  assert.equal(M.layerKey({t:'bench',group:'rooms'}),'rooms');
+});
+test('group overrides persist and invalid object group assignments reject',()=>{
+  const d=M.normalize({state:{},items:[{t:'bench',group:'rooms'}]});
+  assert.equal(d.items[0].group,'rooms');
+  for(const group of ['shell','dimensions','script',false,null])assert.throws(()=>M.normalize({state:{},items:[{t:'car',group}]}),/group/);
+});
+test('layer updates merge individual flags and preserve unrelated groups',()=>{
+  const d=M.updateBuilding(M.defaults(),{layers:{vehicles:{visible:false},rooms:{locked:true}}});
+  assert.equal(M.isVisible(d,{t:'car'}),false);assert.equal(M.isLocked(d,{t:'office'}),true);
+  assert.equal(M.isVisible(d,{t:'bench'}),true);assert.equal(M.isLocked(d,{t:'car'}),false);
+  const next=M.updateBuilding(d,{layers:{vehicles:{locked:true}},shopW:50});
+  assert.deepEqual(next.state.layers.vehicles,{visible:false,locked:true});
+  assert.equal(next.state.layers.rooms.locked,true);
+  for(const layers of [null,[],{vehicles:null},{vehicles:{visible:'yes'}},{vehicles:{locked:1}}])assert.throws(()=>M.updateBuilding(d,{layers}),/layer/i);
+});
+test('measurements persist finite bounded coordinates and safe text through history and share',()=>{
+  const measurement={id:'m1',x1:-1000,y1:0,x2:1000,y2:12.5,label:'Aisle 🚶 <b>width</b>'};
+  const doc=M.updateBuilding(M.defaults(),{measurements:[measurement],layers:{dimensions:{locked:true}}});
+  assert.deepEqual(doc.state.measurements,[measurement]);
+  assert.deepEqual(M.updateBuilding(doc,{shopW:50}).state.measurements,[measurement]);
+  const h=M.createHistory(M.defaults());h.commit(doc);assert.equal(h.undo().state.measurements.length,0);
+  assert.deepEqual(h.redo().state.measurements,[measurement]);
+  assert.deepEqual(M.decode(M.encode(doc)),doc);
+  measurement.x1=99;assert.equal(doc.state.measurements[0].x1,-1000);
+});
+test('malformed duplicate or excessive measurements reject atomically',()=>{
+  const valid={id:'a',x1:0,y1:0,x2:4,y2:5,label:''};
+  const invalid=[null,{},[{}],[{...valid,x1:NaN}],[{...valid,x2:1001}],[{...valid,y2:'5'}],[{...valid,id:''}],[{...valid,id:'x'.repeat(61)}],[{...valid,label:'a'.repeat(101)}],[valid,{...valid}],Array.from({length:101},(_,i)=>({...valid,id:String(i)}))];
+  const d=M.defaults(),before=JSON.stringify(d);
+  for(const measurements of invalid)assert.throws(()=>M.updateBuilding(d,{measurements}),/measurement/i);
+  assert.equal(JSON.stringify(d),before);
+});

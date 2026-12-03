@@ -121,3 +121,42 @@ test('cutaway far wall cannot hide equipment in the corner nearest that wall',()
   const car=log.findIndex(([op,c])=>op==='fill'&&c==='#ff5522');
   assert.ok(car>wall,'interior equipment must paint after the far wall');
 });
+test('hidden layers omit objects and preserve the original visible hit indices',()=>{
+  const d=doc();d.state.layers={vehicles:{visible:false,locked:false}};
+  d.items=[{t:'car',x:5,y:5,w:8,h:16},{t:'bench',x:20,y:25,w:8,h:3},{t:'truck',x:15,y:5,w:8,h:20}];
+  const g=scene.geometry(d,{yaw:.7,visibility:'inside'});
+  assert.deepEqual(g.objects.map(o=>o.index),[1]);
+  d.items[1].group='vehicles';assert.equal(scene.geometry(d,{yaw:.7,visibility:'inside'}).objects.length,0);
+});
+test('hidden shell removes roof walls extensions and framing but reveals furniture',()=>{
+  const d=doc();d.state.layers={shell:{visible:false,locked:false}};
+  d.state.leanTos.east={enabled:true,depth:12,drop:1,pitch:2,inset:0,enclosed:true};
+  d.items=[{t:'car',x:4,y:5,w:8,h:16}];
+  for(const visibility of ['exterior','frame']){
+    const g=scene.geometry(d,{yaw:.7,visibility});
+    assert.ok(g.faces.some(f=>f.kind==='slab'));
+    assert.ok(g.faces.every(f=>!['wall','gable','roof','lean-roof','extension-wall','post','wainscot'].includes(f.kind)));
+    assert.equal(g.objects.length,1);
+  }
+});
+test('dimension visibility suppresses dimension labels without hiding scale objects',()=>{
+  const d=doc();d.state.layers={dimensions:{visible:false,locked:false}};
+  const log=[],gradient={addColorStop(){}};
+  const ctx=new Proxy({}, {get(o,k){if(k==='createLinearGradient')return()=>gradient;
+    if(k==='measureText')return()=>({width:40});if(k==='fillText')return s=>log.push(s);
+    return o[k]||(()=>{});},set(o,k,v){o[k]=v;return true;}});
+  scene.render(ctx,{width:900,height:650},d,{yaw:.7,visibility:'inside',labels:false});
+  assert.equal(log.some(s=>s.endsWith(' ft')),false);
+});
+test('hidden distant objects do not alter camera fitting and visible locked objects remain pickable',()=>{
+  const d=doc();d.items=[{t:'bench',x:4,y:4,w:8,h:3}];
+  d.state.layers={vehicles:{visible:false,locked:false},workshop:{visible:true,locked:true}};
+  const gradient={addColorStop(){}};
+  const ctx=new Proxy({}, {get(o,k){if(k==='createLinearGradient')return()=>gradient;
+    if(k==='measureText')return()=>({width:40});return o[k]||(()=>{});},set(o,k,v){o[k]=v;return true;}});
+  const a=scene.render(ctx,{width:900,height:650},d,{yaw:.7,visibility:'inside',labels:false});
+  d.items.push({t:'truck',x:900,y:900,w:8,h:20});
+  const b=scene.render(ctx,{width:900,height:650},d,{yaw:.7,visibility:'inside',labels:false});
+  assert.equal(a.scale,b.scale);assert.deepEqual(a.origin,b.origin);
+  assert.deepEqual(b.hits.map(h=>h.index),[0]);
+});
