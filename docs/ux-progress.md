@@ -123,3 +123,14 @@ Delivered compact workflow navigation; persistent Apply/draft/Revert controls; f
 Independent review found and reproduced a cancellation bug: mode changes/Escape could leave an unsaved transient move that a later edit committed. Fixed with rollback on cancellation, Escape and blur, and a regression covering late pointerup. Full suite **153 passes**, only **4 new tests**. Desktop/mobile browser re-ran add/place/drag/Undo, intentional car-on-lift overlap, Apply/Revert, camera round trips and loft visibility. No final-pass application-script errors observed.
 
 Still queued: GPU-preview direct editing, loft drag handles, live field updates/persistent drafts and broader keyboard/focus/onboarding testing. This improves the current flow without claiming all usability issues are resolved.
+
+
+## Direct editing: loft footprints and Preview objects
+
+Preview now picks the actual rendered object geometry, including detailed local furniture and legacy workshop objects. Each object moves as a group while dragging; the validated document saves once on release with Undo. Solid walls block picking; glass and floor reflections do not. Selection outlines and Edit details remain available in Preview. Shift-drag pans over objects; empty space orbits. Locked layers, pointer cancellation, Escape, blur and mode changes protect unfinished moves. Selection outlines are excluded from presentation exports.
+
+Loft footprint editing adds an explicit plan action, move target and four resize corners, keeping platform and stairs within the shell. Upstairs furniture and stair geometry follow the resulting footprint.
+
+Preview object moves are horizontal ground-plan edits. Loft furnishings still belong to the configured upper-room layout; independent upstairs object placement and wall/opening editing in Preview remain queued.
+
+Validation: **157 tests pass**, with only **4 focused new checks** for loft and Preview gestures. Chrome desktop exercised car and detailed sofa dragging, one-step Undo, inspector coordinate continuity, ground-plan loft movement, upper-plan corner resizing and Undo. A 390×844 viewport exercised the loft corner resize and checked Preview selection/inspector controls. Export was downloaded, read and visually inspected: **2560×1707**, 3,846,083 bytes, without selection outlines. No final application errors were observed in Chrome. Agnes reviewed Preview ownership, coordinate conversion, cancellation and picking; doors/windows and independent upstairs furnishings remain layout-editor scope. Multi-touch camera takeover when a gesture starts on an object needs a fresh pinch and remains a mobile refinement.

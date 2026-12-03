@@ -13,7 +13,7 @@ function workspace({doc,hash='',storageError=false,hitIndex=-1}={}){
   const location={hash,href:'http://localhost/dreamer.html'+hash};
   const browserHistory={replaceState(_a,_b,url){const u=new URL(url,location.href);location.href=u.href;location.hash=u.hash;}};
   const context={
-    GarageModel:M,GarageTools:T,GaragePlanning:require('../designer-planning.js'),GarageStarters:require('../designer-starters.js'),GaragePanels:require('../designer-panels.js'),GarageExperiencePanels:require('../designer-experience-panels.js'),GarageLibrary:Library,
+    GarageModel:M,GarageTools:T,GaragePlanning:require('../designer-planning.js'),GarageStarters:require('../designer-starters.js'),GaragePanels:require('../designer-panels.js'),GarageExperiencePanels:require('../designer-experience-panels.js'),GarageLibrary:Library,GarageLoft:require('../designer-loft.js'),
     GarageWalk:{...Walk,render(ctx,canvas,doc,camera){lastCamera={...camera};lastDoc=JSON.parse(JSON.stringify(doc));return Walk.render(ctx,canvas,doc,camera);}},
     GarageScene:{render(_ctx,_cv,_doc,view){lastView={...view};lastDoc=JSON.parse(JSON.stringify(_doc));return{scale:10,hits:hitIndex<0?[]:[{index:hitIndex,points:[{x:100,y:100},{x:220,y:100},{x:220,y:220},{x:100,y:220}]}]};}},
     document:{activeElement:{tagName:'BODY'},hidden:false,getElementById:element,querySelectorAll(){return[];},addEventListener(k,fn){handlers[k]=fn;}},localStorage:storage,location,history:browserHistory,URL,URLSearchParams,

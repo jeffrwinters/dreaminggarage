@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Designer · Garage Dreaming</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="designer.css?v=usability-6">
-  <script defer src="designer-model.js?v=usability-6"></script>
-  <script defer src="designer-tools.js?v=usability-6"></script>
-  <script defer src="designer-planning.js?v=usability-6"></script>
-  <script defer src="designer-starters.js?v=usability-6"></script>
-  <script defer src="designer-panels.js?v=usability-6"></script>
-  <script defer src="designer-scene.js?v=usability-6"></script>
-  <script defer src="designer-walk.js?v=usability-6"></script>
-  <script defer src="designer-library.js?v=usability-6"></script>
-  <script defer src="designer-experience-panels.js?v=usability-6"></script>
-  <script defer src="designer-architecture.js?v=usability-6"></script>
-  <script defer src="designer-furnishings.js?v=usability-6"></script>
-  <script defer src="designer-vehicles.js?v=usability-6"></script>
-  <script defer src="designer-loft.js?v=usability-6"></script>
-  <script defer src="designer.js?v=usability-6"></script>
+  <link rel="stylesheet" href="designer.css?v=handles-7">
+  <script defer src="designer-model.js?v=handles-7"></script>
+  <script defer src="designer-tools.js?v=handles-7"></script>
+  <script defer src="designer-planning.js?v=handles-7"></script>
+  <script defer src="designer-starters.js?v=handles-7"></script>
+  <script defer src="designer-panels.js?v=handles-7"></script>
+  <script defer src="designer-scene.js?v=handles-7"></script>
+  <script defer src="designer-walk.js?v=handles-7"></script>
+  <script defer src="designer-library.js?v=handles-7"></script>
+  <script defer src="designer-experience-panels.js?v=handles-7"></script>
+  <script defer src="designer-architecture.js?v=handles-7"></script>
+  <script defer src="designer-furnishings.js?v=handles-7"></script>
+  <script defer src="designer-vehicles.js?v=handles-7"></script>
+  <script defer src="designer-loft.js?v=handles-7"></script>
+  <script defer src="designer.js?v=handles-7"></script>
 </head>
 <body>
   <header class="topbar">
@@ -40,7 +40,7 @@
     </aside>
     <main class="stage" id="stage" aria-label="Interactive garage design">
       <canvas id="canvas" tabindex="0" aria-label="Garage model. Use the object list to select and edit items, and camera buttons to change views."></canvas>
-      <canvas id="presentation-canvas" hidden aria-label="Presentation render. Drag to orbit; right-drag to pan; scroll to zoom."></canvas>
+      <canvas id="presentation-canvas" hidden aria-label="Preview. Drag an object to move it; drag empty space to orbit; right-drag to pan; scroll to zoom."></canvas>
       <div id="asset-status" class="asset-status" role="status" hidden></div>
       <div id="studio-status" class="studio-status" role="status" hidden></div>
       <div id="studio-toolbar" class="studio-toolbar" hidden><span>RENDER STUDIO</span><button data-action="studio-preset" data-value="hero">Exterior</button><button data-action="studio-preset" data-value="front">Front</button><button data-action="studio-preset" data-value="interior">Inside</button><button data-action="studio-export">Save image ↗</button><button data-action="mode" data-value="plan">Edit layout</button></div>
@@ -69,7 +69,7 @@
     </main>
   </div>
   <div class="toast" id="toast" role="status" hidden></div>
-  <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-heading"><h2 id="help-title">A little room to explore.</h2><button data-action="close-help" aria-label="Close help">×</button></div><p>Start with a footprint, choose your finishes, then make it your own. Render studio shows the same design with real shadows, glass, exposed framing and materials. Save camera views and export presentation images there.</p><dl><dt>Move around</dt><dd>In 3D, drag to orbit. Choose the pan tool to move the view. Scroll or pinch to zoom. F fits the building.</dd><dt>Arrange your space</dt><dd>Drag objects in Floor plan or 3D edit to move them. Drag empty space in 3D to orbit. Preview is for cameras and lighting; Edit layout returns to arranging. Click an item or choose it in the Objects list to edit exact dimensions. Doors and windows stay attached to their wall. Nearby edges and centerlines attract items while you drag; turn alignment off in Planning.</dd><dt>Check the fit</dt><dd>Planning lists visible overlaps, objects outside the footprint, and items in a 3 ft interior door-access zone. Choose a warning to inspect it. Use the measurement tool, then click or tap two points. Escape cancels an unfinished measurement.</dd><dt>Organize and explore</dt><dd>Layers can be hidden or locked. Hidden objects stay in your saved design; locked objects can be inspected but cannot be edited. Ideas offers a sizing wizard and starter layouts. Preview first, then choose Use this layout to replace your design. Undo restores the previous one.</dd><dt>Look inside</dt><dd>Roof off exposes your layout. Framing reveals the structure. Interior cutaway hides the front walls for a clearer view inside. Walk inside explores at eye level: drag to look, use WASD/arrows or the on-screen controls to move, and Escape to exit. Walls and visible objects block movement. Lighting offers day, dusk and night.</dd><dt>Try something</dt><dd>Undo: Ctrl/⌘ Z. Redo: Ctrl/⌘ Shift Z. Delete removes the selected item. Shortcuts pause while you type.</dd><dt>Keep your ideas</dt><dd>Changes autosave in this browser. My designs keeps named snapshots with remix and recoverable archive; use Update explicitly to overwrite a snapshot. Export a JSON backup or create a share link. Anyone with the link can load the design. Browser storage does not sync between devices.</dd></dl><button class="primary" data-action="close-help">Let's build</button></dialog>
+  <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-heading"><h2 id="help-title">A little room to explore.</h2><button data-action="close-help" aria-label="Close help">×</button></div><p>Start with a footprint, choose your finishes, then make it your own. Render studio shows the same design with real shadows, glass, exposed framing and materials. Save camera views and export presentation images there.</p><dl><dt>Move around</dt><dd>In 3D, drag to orbit. Choose the pan tool to move the view. Scroll or pinch to zoom. F fits the building.</dd><dt>Arrange your space</dt><dd>Drag objects in Floor plan or 3D edit to move them. Drag empty space in 3D to orbit. Preview also lets you drag objects directly; drag empty space to orbit. Escape cancels a move. Click an item or choose it in the Objects list to edit exact dimensions. Doors and windows stay attached to their wall in the layout editors. In Arrange → Loft & levels, choose Edit footprint on plan to show loft move and corner resize handles. Nearby edges and centerlines attract items while you drag; turn alignment off in Planning.</dd><dt>Check the fit</dt><dd>Planning lists visible overlaps, objects outside the footprint, and items in a 3 ft interior door-access zone. Choose a warning to inspect it. Use the measurement tool, then click or tap two points. Escape cancels an unfinished measurement.</dd><dt>Organize and explore</dt><dd>Layers can be hidden or locked. Hidden objects stay in your saved design; locked objects can be inspected but cannot be edited. Ideas offers a sizing wizard and starter layouts. Preview first, then choose Use this layout to replace your design. Undo restores the previous one.</dd><dt>Look inside</dt><dd>Roof off exposes your layout. Framing reveals the structure. Interior cutaway hides the front walls for a clearer view inside. Walk inside explores at eye level: drag to look, use WASD/arrows or the on-screen controls to move, and Escape to exit. Walls and visible objects block movement. Lighting offers day, dusk and night.</dd><dt>Try something</dt><dd>Undo: Ctrl/⌘ Z. Redo: Ctrl/⌘ Shift Z. Delete removes the selected item. Shortcuts pause while you type.</dd><dt>Keep your ideas</dt><dd>Changes autosave in this browser. My designs keeps named snapshots with remix and recoverable archive; use Update explicitly to overwrite a snapshot. Export a JSON backup or create a share link. Anyone with the link can load the design. Browser storage does not sync between devices.</dd></dl><button class="primary" data-action="close-help">Let's build</button></dialog>
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <noscript>This designer needs JavaScript. Enable it to build your garage.</noscript>
 </body>

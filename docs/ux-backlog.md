@@ -79,4 +79,4 @@ Additional queued questions: preferred real vehicle models, upper-room partition
 
 ## Interaction clarity follow-up
 
-Browser testing identified excessive navigation, plan-only object dragging, hidden Apply/item actions, camera resets and overlapping-object picking. The fixes and remaining UX gaps are recorded in `usability-interactions-audit.md`. Direct3D editing advances UX-26; the realistic preview remains camera-only with an explicit Edit layout route. Next interaction priorities are loft drag/resize handles, GPU-view object editing and persistent/live form edits.
+Browser testing identified excessive navigation, plan-only object dragging, hidden Apply/item actions, camera resets and overlapping-object picking. The fixes and remaining UX gaps are recorded in `usability-interactions-audit.md`. Direct3D editing advances UX-26; the realistic Preview now supports direct object dragging, and lofts have plan move/resize handles. Next interaction priorities are persistent/live form edits, independently placed upstairs furnishings and broader keyboard accessibility.
