@@ -70,3 +70,9 @@ No external quote submission, email sending, new accounts, or pricing commitment
 GPU Render studio and the After-hours retreat starter are implemented. This advances UX-22/R-01–07: shared geometry adapter, architectural detail, procedural PBR finishes/objects, shadows/reflections, saved cameras and high-resolution PNG. Detailed acceptance limits and verification are in `ux-progress.md`; full photorealistic output remains open.
 
 Next rendering priorities: editable room topology and upper levels/stairs; stable object identities and shared asset transforms; higher-quality licensed furnishings/vehicles; improved soft/indirect illumination; lens/exposure/material controls; optional progressive final-quality still rendering. Questions about hosting, budget and assets remain queued.
+
+## Fifth delivery: upper levels, asset detail and lighting
+
+Implemented one configurable mezzanine with upstairs office/lounge/open deck, stairs/guards, floor-level plan views and upstairs cameras. Added local detailed furniture with licenses/manifests and area lighting with temperature/brightness/softness controls. See `ux-progress.md` for scope and verification. This advances R-02–05; multi-room topology, production-quality vehicle assets and full indirect lighting remain open.
+
+Additional queued questions: preferred real vehicle models, upper-room partition workflow, stair/manufacturer constraints and lower-powered device quality defaults. Current defaults favor one saved loft, uniform asset fitting and locally hosted modest-size textures.

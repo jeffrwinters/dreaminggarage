@@ -46,3 +46,9 @@ The third feature batch advances eye-level navigation, richer procedural geometr
 The fourth batch implements a GPU scene adapter in `designer-presentation.js`, backed by `designer-architecture.js`, `designer-furnishings.js` and `designer-vehicles.js`. It adds real openings/open overhead doors, exposed framing, separate interior lining, procedural PBR materials, raster shadows, planar floor/driveway reflections, saved cameras and PNG output. “After-hours retreat” provides a reference-inspired layout to explore.
 
 This advances R-01–07 without closing every acceptance criterion: stable document object IDs and a fully unified editable scene remain to do; no loft/stairs, production asset catalog, indirect lighting, progressive rendering, render queue or cloud jobs yet. The renderer uses the same floorplan dimensions rather than inventing details through image generation. The normal planner remains available on devices without WebGL2.
+
+## Loft and detailed-asset milestone delivered
+
+The fifth batch adds a saved, dimensioned mezzanine with office/lounge/open-deck options, stairs/guardrails/supports, ground and upper plan views, an elevated camera and lighting on both levels. It also adds three locally hosted CC0 furniture models with PBR textures and procedural fallbacks, plus area lights and temperature/brightness/shadow controls. See `loft-assets-lighting-plan.md`, `asset-sources.md` and the delivery ledger for evidence.
+
+Next: independently editable upper rooms/partitions, persistent object identity, more detailed vehicles and exterior context, material/lens refinements and better indirect/final-quality lighting. Walking remains on the ground floor; upstairs uses orbit/saved camera views. Structural/stair design remains outside the planning model.

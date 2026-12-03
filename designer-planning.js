@@ -1,8 +1,8 @@
 /* Planning guidance, measurements and alignment. Coordinates and distances are feet. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory();
-  else root.GaragePlanning=factory();
-})(typeof globalThis==='object'?globalThis:this,function(){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./designer-model.js'));
+  else root.GaragePlanning=factory(root.GarageModel);
+})(typeof globalThis==='object'?globalThis:this,function(Model){
   'use strict';
   const EPS=1e-8;
   const WALLS=['north','east','south','west'];
@@ -62,6 +62,8 @@
       if(!opening(o)&&!property(o)&&!inside(o,doc.state))
         warnings.push({kind:'boundary',indices:[index],message:`${title(o,index)} extends outside the building.`,rect:{x:o.x,y:o.y,w:o.w,h:o.h}});
     }
+    const loft=Model.loftLayout(doc);
+    if(loft&&doc.state.layers?.rooms?.visible!==false){for(const {o,index} of active){if(opening(o)||property(o))continue;if(loft.posts.some(p=>intersection(o,{x:p[0]-.2,y:p[1]-.2,w:.4,h:.4})))warnings.push({kind:'loft-support',indices:[index],message:title(o,index)+' overlaps a loft support post.'});if(intersection(o,loft.stairs))warnings.push({kind:'loft-stairs',indices:[index],message:title(o,index)+' blocks the loft stair footprint.',rect:loft.stairs});const high={lift:10,office:8,bath:8,sim:9,truck:6,bandsaw:6}[o.t]||4;if(high>loft.elevation-.75&&intersection(o,{x:loft.x,y:loft.y,w:loft.w,h:loft.d}))warnings.push({kind:'loft-headroom',indices:[index],message:title(o,index)+' needs more space below the loft.',rect:{x:loft.x,y:loft.y,w:loft.w,h:loft.d}});}}
     for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++){
       const a=active[i].o,b=active[j].o,indices=[active[i].index,active[j].index];
       if(opening(a)||opening(b)){

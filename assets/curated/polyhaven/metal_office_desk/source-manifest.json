@@ -1,0 +1,78 @@
+{
+  "source": "https://polyhaven.com/a/metal_office_desk",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "downloaded": "2026-12-03",
+  "author": {
+    "Ulan Cabanilla": "All"
+  },
+  "publisherDimensionsMillimetres": [
+    2000.0003576278687,
+    947.2135305404663,
+    787.5000089406967
+  ],
+  "files": [
+    {
+      "name": "metal_office_desk_1k.gltf",
+      "data": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/metal_office_desk/metal_office_desk_1k.gltf",
+        "md5": "723956efef6da35ad41494efa5c3b820",
+        "size": 13510,
+        "include": {
+          "textures/metal_office_desk_nor_gl_1k.jpg": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_nor_gl_1k.jpg",
+            "md5": "bcf6793df61d9b5f097f2b9518866c45",
+            "size": 170875
+          },
+          "textures/metal_office_desk_diff_1k.jpg": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_diff_1k.jpg",
+            "md5": "6a27263c95811fa902ddea6476d610e9",
+            "size": 470831
+          },
+          "textures/metal_office_desk_arm_1k.jpg": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_arm_1k.jpg",
+            "md5": "fb76b1e17f07592608d3f144fce4bfce",
+            "size": 721614
+          },
+          "metal_office_desk.bin": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/metal_office_desk/metal_office_desk.bin",
+            "md5": "96f258b9a64d36ca011f44de23da7c65",
+            "size": 229700
+          }
+        }
+      }
+    },
+    {
+      "name": "textures/metal_office_desk_nor_gl_1k.jpg",
+      "data": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_nor_gl_1k.jpg",
+        "md5": "bcf6793df61d9b5f097f2b9518866c45",
+        "size": 170875
+      }
+    },
+    {
+      "name": "textures/metal_office_desk_diff_1k.jpg",
+      "data": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_diff_1k.jpg",
+        "md5": "6a27263c95811fa902ddea6476d610e9",
+        "size": 470831
+      }
+    },
+    {
+      "name": "textures/metal_office_desk_arm_1k.jpg",
+      "data": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_office_desk/metal_office_desk_arm_1k.jpg",
+        "md5": "fb76b1e17f07592608d3f144fce4bfce",
+        "size": 721614
+      }
+    },
+    {
+      "name": "metal_office_desk.bin",
+      "data": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/metal_office_desk/metal_office_desk.bin",
+        "md5": "96f258b9a64d36ca011f44de23da7c65",
+        "size": 229700
+      }
+    }
+  ]
+}

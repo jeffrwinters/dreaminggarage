@@ -38,11 +38,11 @@
           // Low knee walls and clear upper panes keep the desk visible from
           // either side, while the front has a human-sized doorway.
           for(const u of [0,1-thickness]){
-            solid(partitionKind,'wall',u,0,0,thickness,1,2.5,'#c9cec9');
+            solid(partitionKind,'wall',u,depth,0,thickness,1-depth,2.5,'#c9cec9');
             solid('office-glazing','glass',u,depth,2.5,thickness,1-depth*2,height-2.8,'#b9d6db');
             solid('partition-cap','trim',u,0,height-.22,thickness,1,.16,'#34434b');
           }
-          solid(partitionKind,'wall',thickness,0,0,.62-thickness,depth,2.5,'#c9cec9');
+          solid(partitionKind,'wall',thickness,depth*.25,0,.62-thickness,depth*.75,2.5,'#c9cec9');
           solid('office-glazing','glass',thickness,depth*.3,2.5,.62-thickness,depth*.4,height-2.8,'#b9d6db');
           for(const u of [thickness,.31,.62,.96])solid('glazing-mullion','trim',u,0,0,thickness,depth,height,'#34434b');
           solid('door-header','trim',.62,0,height-.25,.34+thickness,depth,.2,'#34434b');

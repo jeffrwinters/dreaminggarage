@@ -5,20 +5,21 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Designer · Garage Dreaming</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="designer.css?v=studio-4">
-  <script defer src="designer-model.js?v=studio-4"></script>
-  <script defer src="designer-tools.js?v=studio-4"></script>
-  <script defer src="designer-planning.js?v=studio-4"></script>
-  <script defer src="designer-starters.js?v=studio-4"></script>
-  <script defer src="designer-panels.js?v=studio-4"></script>
-  <script defer src="designer-scene.js?v=studio-4"></script>
-  <script defer src="designer-walk.js?v=studio-4"></script>
-  <script defer src="designer-library.js?v=studio-4"></script>
-  <script defer src="designer-experience-panels.js?v=studio-4"></script>
-  <script defer src="designer-architecture.js?v=studio-4"></script>
-  <script defer src="designer-furnishings.js?v=studio-4"></script>
-  <script defer src="designer-vehicles.js?v=studio-4"></script>
-  <script defer src="designer.js?v=studio-4"></script>
+  <link rel="stylesheet" href="designer.css?v=loft-5">
+  <script defer src="designer-model.js?v=loft-5"></script>
+  <script defer src="designer-tools.js?v=loft-5"></script>
+  <script defer src="designer-planning.js?v=loft-5"></script>
+  <script defer src="designer-starters.js?v=loft-5"></script>
+  <script defer src="designer-panels.js?v=loft-5"></script>
+  <script defer src="designer-scene.js?v=loft-5"></script>
+  <script defer src="designer-walk.js?v=loft-5"></script>
+  <script defer src="designer-library.js?v=loft-5"></script>
+  <script defer src="designer-experience-panels.js?v=loft-5"></script>
+  <script defer src="designer-architecture.js?v=loft-5"></script>
+  <script defer src="designer-furnishings.js?v=loft-5"></script>
+  <script defer src="designer-vehicles.js?v=loft-5"></script>
+  <script defer src="designer-loft.js?v=loft-5"></script>
+  <script defer src="designer.js?v=loft-5"></script>
 </head>
 <body>
   <header class="topbar">
@@ -39,6 +40,7 @@
         <button data-section="objects">▧ <span>Objects</span></button>
         <button data-section="extensions">⊞ <span>Extensions</span></button>
         <button data-section="planning">⌖ <span>Planning</span></button>
+        <button data-section="loft">▤ <span>Loft & levels</span></button>
         <button data-section="layers">▱ <span>Layers</span></button>
         <button data-section="ideas">✧ <span>Ideas</span></button>
         <button data-section="save">↗ <span>Save</span></button>
@@ -53,9 +55,11 @@
     <main class="stage" id="stage" aria-label="Interactive garage design">
       <canvas id="canvas" tabindex="0" aria-label="Garage model. Use the object list to select and edit items, and camera buttons to change views."></canvas>
       <canvas id="presentation-canvas" hidden aria-label="Presentation render. Drag to orbit; right-drag to pan; scroll to zoom."></canvas>
+      <div id="asset-status" class="asset-status" role="status" hidden></div>
       <div id="studio-status" class="studio-status" role="status" hidden></div>
       <div id="studio-toolbar" class="studio-toolbar" hidden><span>RENDER STUDIO</span><button data-action="studio-preset" data-value="hero">Exterior</button><button data-action="studio-preset" data-value="front">Front</button><button data-action="studio-preset" data-value="interior">Inside</button><button data-action="studio-export">Save image ↗</button><button data-action="mode" data-value="plan">Edit floorplan</button></div>
       <div class="scene-heading"><span class="eyebrow">THE POSSIBILITIES START HERE</span><h2 id="scene-title">Your dream garage</h2><span id="dimensions" class="dimension-summary"></span></div>
+      <div id="level-switch" class="level-switch" hidden role="group" aria-label="Floor level"><button data-action="loft-level" data-value="ground">Ground floor</button><button data-action="loft-level" data-value="upper">Upper floor</button></div>
       <div class="scene-top"><div class="view-control"><label for="visibility">Model view</label><select id="visibility"><option value="exterior">Exterior</option><option value="roof-off">Roof off</option><option value="frame">Framing</option><option value="inside">Interior cutaway</option></select></div></div>
       <div id="selection-chip" class="selection-chip" hidden><span id="selection-name"></span><button data-action="inspect">Edit item ↗</button><button data-action="deselect" aria-label="Clear selection">×</button></div>
       <div id="measure-status" class="measure-status" role="status" hidden></div>

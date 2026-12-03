@@ -27,7 +27,8 @@
     return true;
   }
   function obstacles(doc){
-    return doc.items.filter(o=>{
+    const items=doc.items.slice(),loft=Model.loftLayout(doc);if(loft&&doc.state.layers?.rooms?.visible!==false){items.push({t:'custom',...loft.stairs,layer:'building',group:'rooms'});for(const p of loft.posts)items.push({t:'custom',x:p[0]-.2,y:p[1]-.2,w:.4,h:.4,layer:'building',group:'rooms'});}
+    return items.filter(o=>{
       if(!o||nonSolid.has(o.t)||!isVisible(doc,o))return false;
       for(const key of ['x','y','w','h'])finite(o[key],`Object ${key}`);
       if(o.w<=0||o.h<=0)throw new Error('Object dimensions must be positive.');

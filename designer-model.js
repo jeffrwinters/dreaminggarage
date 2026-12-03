@@ -79,7 +79,8 @@
         porches: Object.fromEntries(WALLS.map(wall => [wall, {enabled:false,depth:8,drop:1,pitch:1.5,inset:0,railing:false}])),
         porchCorners: {ne:true,nw:true,se:true,sw:true},
         lighting: {time:'day',interior:true,exterior:true,landscape:true},
-        presentation: {wallFinish:'steel',framing:'timber',floor:'polished',doorsOpen:true,roofVisible:true,exposure:1,cameras:[]}
+        loft: {enabled:false,x:2,y:42,width:20,depth:16,elevation:9,roomHeight:7.5,room:'office',stairs:'right',railing:'glass'},
+        presentation: {wallFinish:'steel',framing:'timber',floor:'polished',doorsOpen:true,roofVisible:true,exposure:1,lightTemperature:3200,lightIntensity:1,shadowSoftness:'soft',assets:'detailed',cameras:[]}
       },
       items: []
     };
@@ -131,7 +132,7 @@
       roofPitch: number(raw.roofPitch, base.roofPitch, 1, 12, 'Roof pitch'),
       environment: choice(raw.environment, base.environment, ['meadow', 'desert', 'studio'], 'Environment'),
       labels: boolean(raw.labels, base.labels, 'Labels'), snap: boolean(raw.snap, base.snap, 'Snap'),
-      colors: {}, cost: {}, leanTos: {}, layers: {}, measurements: [],porches:{},porchCorners:{},lighting:{},presentation:{}
+      colors: {}, cost: {}, leanTos: {}, layers: {}, measurements: [],porches:{},porchCorners:{},lighting:{},presentation:{},loft:{}
     };
     state.wainscotHeight = number(raw.wainscotHeight, Math.min(base.wainscotHeight, state.wallHeight), 0, state.wallHeight, 'Wainscot height');
     const colors = raw.colors === undefined ? {} : object(raw.colors, 'Colors');
@@ -142,7 +143,7 @@
     state.lighting.time=choice(lighting.time,'day',['day','dusk','night'],'Lighting time');
     for(const key of ['interior','exterior','landscape'])state.lighting[key]=boolean(lighting[key],true,`${key} lighting`);
     const presentation=raw.presentation===undefined?{}:object(raw.presentation,'Presentation');
-    state.presentation={wallFinish:choice(presentation.wallFinish,'steel',['steel','timber','drywall'],'Wall finish'),framing:choice(presentation.framing,'timber',['timber','steel'],'Framing material'),floor:choice(presentation.floor,'polished',['polished','matte'],'Floor finish'),doorsOpen:boolean(presentation.doorsOpen,true,'Open doors'),roofVisible:boolean(presentation.roofVisible,true,'Show roof'),exposure:number(presentation.exposure,1,.3,2.5,'Exposure'),cameras:[]};
+    state.presentation={wallFinish:choice(presentation.wallFinish,'steel',['steel','timber','drywall'],'Wall finish'),framing:choice(presentation.framing,'timber',['timber','steel'],'Framing material'),floor:choice(presentation.floor,'polished',['polished','matte'],'Floor finish'),doorsOpen:boolean(presentation.doorsOpen,true,'Open doors'),roofVisible:boolean(presentation.roofVisible,true,'Show roof'),exposure:number(presentation.exposure,1,.3,2.5,'Exposure'),lightTemperature:number(presentation.lightTemperature,3200,2700,6500,'Light temperature'),lightIntensity:number(presentation.lightIntensity,1,.25,2.5,'Light intensity'),shadowSoftness:choice(presentation.shadowSoftness,'soft',['soft','crisp'],'Shadow softness'),assets:choice(presentation.assets,'detailed',['detailed','procedural'],'Asset detail'),cameras:[]};
     if(presentation.cameras!==undefined&&!Array.isArray(presentation.cameras))throw Error('Saved cameras must be a list.');
     if((presentation.cameras||[]).length>8)throw Error('Keep at most 8 saved cameras.');
     state.presentation.cameras=(presentation.cameras||[]).map(c=>{object(c,'Saved camera');const vector=(v,label)=>{if(!Array.isArray(v)||v.length!==3||v.some(n=>typeof n!=='number'||!Number.isFinite(n)))throw Error(label+' must have three coordinates.');return v.map(n=>number(n,undefined,-5000,5000,label));};return{name:text(c.name,'Camera',50,'Camera name'),position:vector(c.position,'Camera position'),target:vector(c.target,'Camera target'),fov:number(c.fov,50,20,100,'Camera lens')};});
@@ -196,6 +197,10 @@
     }
     const corners=raw.porchCorners===undefined?{}:object(raw.porchCorners,'Porch corners');
     for(const key of ['ne','nw','se','sw'])state.porchCorners[key]=boolean(corners[key],true,`${key} porch corner`);
+    const loft=raw.loft===undefined?{}:object(raw.loft,'Loft');
+    const loftWidth=Math.min(20,state.shopW-4),loftDepth=Math.min(16,state.shopD-4);
+    state.loft={enabled:boolean(loft.enabled,false,'Enable loft'),x:number(loft.x,2,0,200,'Loft X'),y:number(loft.y,state.shopD-loftDepth-2,0,300,'Loft Y'),width:number(loft.width,loftWidth,8,200,'Loft width'),depth:number(loft.depth,loftDepth,8,300,'Loft depth'),elevation:number(loft.elevation,9,8,16,'Loft elevation'),roomHeight:number(loft.roomHeight,7.5,6.5,12,'Upper room height'),room:choice(loft.room,'office',['office','lounge','open'],'Upper room'),stairs:choice(loft.stairs,'right',['left','right'],'Stair side'),railing:choice(loft.railing,'glass',['glass','steel'],'Loft railing')};
+    if(state.loft.enabled){const l=state.loft,run=Math.ceil(l.elevation/.6)*.8;if(l.x+l.width>state.shopW||l.y+l.depth>state.shopD||l.y-run<0)throw Error('Loft platform and stairs must fit inside the building. Move it back or reduce its size.');if(l.elevation+l.roomHeight+.8>state.wallHeight)throw Error('Raise the wall height to at least '+(l.elevation+l.roomHeight+.8).toFixed(1)+' ft for the loft and upper room.');}
     const items = input.items.map((rawItem, i) => {
       object(rawItem, `Object ${i + 1}`);
       if (!TYPES.has(rawItem.t)) throw new Error(`Object ${i + 1} has an unknown type.`);
@@ -224,6 +229,7 @@
     if (patch.colors !== undefined) raw.colors = { ...previous.state.colors, ...object(patch.colors, 'Colors') };
     if (patch.cost !== undefined) raw.cost = { ...previous.state.cost, ...object(patch.cost, 'Cost assumptions') };
     if(patch.lighting!==undefined)raw.lighting={...previous.state.lighting,...object(patch.lighting,'Lighting')};
+    if(patch.loft!==undefined)raw.loft={...previous.state.loft,...object(patch.loft,'Loft')};
     if(patch.presentation!==undefined)raw.presentation={...previous.state.presentation,...object(patch.presentation,'Presentation')};
     if(patch.porchCorners!==undefined)raw.porchCorners={...previous.state.porchCorners,...object(patch.porchCorners,'Porch corners')};
     if(patch.porches!==undefined){object(patch.porches,'Porches');raw.porches=Object.fromEntries(WALLS.map(wall=>[wall,{...previous.state.porches[wall],...(patch.porches[wall]===undefined?{}:object(patch.porches[wall],`${wall} porch`))}]));}
@@ -248,6 +254,7 @@
     });
     return normalize({ version: 2, state, items });
   }
+  function loftLayout(doc){const l=doc.state.loft;if(!l?.enabled)return null;const steps=Math.ceil(l.elevation/.6),run=steps*.8;return{x:l.x,y:l.y,w:l.width,d:l.depth,elevation:l.elevation,roomHeight:l.roomHeight,room:l.room,railing:l.railing,stairs:{x:l.stairs==='left'?l.x:l.x+l.width-3.5,y:l.y-run,w:3.5,d:run,h:run,steps},posts:[[l.x+.2,l.y+.2],[l.x+l.width-.2,l.y+.2],[l.x+.2,l.y+l.depth-.2],[l.x+l.width-.2,l.y+l.depth-.2]]};}
   function createHistory(initial, limit = 60) {
     if (!Number.isInteger(limit) || limit < 2 || limit > 500) throw new Error('History size must be an integer from 2 to 500.');
     let entries = [normalize(initial)], index = 0;
@@ -290,5 +297,5 @@
       return normalize(JSON.parse(json));
     } catch (error) { throw new Error(`Cannot open share link: ${error.message}`); }
   }
-  return { defaults, normalize, placeOpening, updateBuilding, createHistory, encode, decode, LAYERS, layerKey, isVisible, isLocked };
+  return { defaults, normalize, loftLayout, placeOpening, updateBuilding, createHistory, encode, decode, LAYERS, layerKey, isVisible, isLocked };
 });

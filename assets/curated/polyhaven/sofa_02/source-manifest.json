@@ -1,0 +1,78 @@
+{
+  "source": "https://polyhaven.com/a/sofa_02",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "downloaded": "2026-12-03",
+  "author": {
+    "Kirill Sannikov": "All"
+  },
+  "publisherDimensionsMillimetres": [
+    1807.1673512458801,
+    817.7513778209686,
+    709.4888985157013
+  ],
+  "files": [
+    {
+      "name": "sofa_02_1k.gltf",
+      "data": {
+        "include": {
+          "textures/sofa_02_diff_1k.jpg": {
+            "size": 86514,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_diff_1k.jpg",
+            "md5": "0452c7d8dd3ef414d5ed3055085028a1"
+          },
+          "textures/sofa_02_arm_1k.jpg": {
+            "size": 121752,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_arm_1k.jpg",
+            "md5": "78799d978a1117ba83dbffed9af0fa33"
+          },
+          "textures/sofa_02_nor_gl_1k.jpg": {
+            "size": 139858,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_nor_gl_1k.jpg",
+            "md5": "968528a369bced172d34275dba5aebf1"
+          },
+          "sofa_02.bin": {
+            "size": 74864,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/sofa_02/sofa_02.bin",
+            "md5": "024d6f57a7c2ee7915430cd6e1c2651e"
+          }
+        },
+        "size": 4183,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/sofa_02/sofa_02_1k.gltf",
+        "md5": "ec2590dc8433a523d0fe9e507766c16f"
+      }
+    },
+    {
+      "name": "textures/sofa_02_diff_1k.jpg",
+      "data": {
+        "size": 86514,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_diff_1k.jpg",
+        "md5": "0452c7d8dd3ef414d5ed3055085028a1"
+      }
+    },
+    {
+      "name": "textures/sofa_02_arm_1k.jpg",
+      "data": {
+        "size": 121752,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_arm_1k.jpg",
+        "md5": "78799d978a1117ba83dbffed9af0fa33"
+      }
+    },
+    {
+      "name": "textures/sofa_02_nor_gl_1k.jpg",
+      "data": {
+        "size": 139858,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_nor_gl_1k.jpg",
+        "md5": "968528a369bced172d34275dba5aebf1"
+      }
+    },
+    {
+      "name": "sofa_02.bin",
+      "data": {
+        "size": 74864,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/sofa_02/sofa_02.bin",
+        "md5": "024d6f57a7c2ee7915430cd6e1c2651e"
+      }
+    }
+  ]
+}

@@ -2,11 +2,13 @@
 import * as THREE from './vendor/three/three.module.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { Reflector } from './vendor/three/Reflector.js';
+import {createLighting} from './designer-light-rig.js?v=loft-5';
+import {createAssetLibrary} from './designer-assets.js?v=loft-5';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 
 const vector=p=>new THREE.Vector3(p[0],p[2],-p[1]);
 const point=v=>[v.x,-v.z,v.y];
-export function create(canvas,{onError=()=>{}}={}){
+export function create(canvas,{onError=()=>{},onAssetsStatus=()=>{}}={}){
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true,alpha:false});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -21,6 +23,7 @@ export function create(canvas,{onError=()=>{}}={}){
   const environment=pmrem.fromScene(room,.04);scene.environment=environment.texture;room.dispose();pmrem.dispose();
   let model=new THREE.Group(),doc=null,fingerprint='',active=false,frame=0,first=true,disposed=false;
   scene.add(model);
+  const assetLibrary=createAssetLibrary(()=>{if(disposed)return;fingerprint='';update(doc);});
   const textures={},materials=new Map();let reflections=[],accentLights=[];
   let seed=187;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   function texture(kind){
@@ -52,7 +55,7 @@ export function create(canvas,{onError=()=>{}}={}){
     const mat=new THREE.MeshPhysicalMaterial(options);materials.set(key,mat);return mat;
   }
   function clearModel(){
-    reflections.forEach(r=>r.dispose());reflections=[];scene.remove(model);model.traverse(o=>{o.geometry?.dispose();if(o.isPoints)o.material.dispose();if(o.isLight&&o.shadow){o.shadow.map?.dispose();o.shadow.mapPass?.dispose();}});
+    reflections.forEach(r=>r.dispose());reflections=[];scene.remove(model);model.traverse(o=>{if(!o.userData.sharedAsset)o.geometry?.dispose();if(o.isPoints)o.material.dispose();if(o.isLight&&o.shadow){o.shadow.map?.dispose();o.shadow.mapPass?.dispose();}});
     materials.forEach(m=>m.dispose());materials.clear();model=new THREE.Group();scene.add(model);
   }
   function geometry(d){
@@ -86,32 +89,22 @@ export function create(canvas,{onError=()=>{}}={}){
     for(const [mat,b] of batches){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));g.computeBoundingSphere();const mesh=new THREE.Mesh(g,mat);mesh.castShadow=!mat.transparent;mesh.receiveShadow=true;model.add(mesh);}
   }
   function legacy(doc,replaced){
-    const state={...doc.state,lighting:{...doc.state.lighting,time:'day'},layers:{...doc.state.layers,shell:{...doc.state.layers.shell,visible:false}}};
+    const state={...doc.state,loft:{...doc.state.loft,enabled:false},lighting:{...doc.state.lighting,time:'day'},layers:{...doc.state.layers,shell:{...doc.state.layers.shell,visible:false}}};
     const content=GarageScene.geometry({state,items:doc.items.filter(o=>!replaced.includes(o.t)&&!['door','window'].includes(o.t))},{visibility:'roof-off'});
-    const extensions=GarageScene.geometry({state:{...doc.state,lighting:{...doc.state.lighting,time:'day'}},items:[]},{visibility:'exterior'});
+    const extensions=GarageScene.geometry({state:{...doc.state,loft:{...doc.state.loft,enabled:false},lighting:{...doc.state.lighting,time:'day'}},items:[]},{visibility:'exterior'});
     const faces=content.faces.filter(f=>!['slab','foundation'].includes(f.kind)).concat(extensions.faces.filter(f=>/^(porch-|lean-|extension-|post$)/.test(f.kind)&&(!/roof/.test(f.kind)||doc.state.presentation.roofVisible)));
     function slot(f){if(f.emissive)return'emissive';if(/window/.test(f.kind))return'glass';if(/wheel|grille/.test(f.kind))return'rubber';if(/hub/.test(f.kind))return'chrome';if(/vehicle-body|vehicle-roof|truck-bed|boat-hull/.test(f.kind))return'paint';if(/deck|bench|post|railing/.test(f.kind))return'timber';if(/roof/.test(f.kind))return'roof';return'steel';}
     const glow=doc.state.lighting.time==='day'?{faces:[],lights:[]}:GarageScene.geometry({state:{...state,lighting:doc.state.lighting},items:doc.items.filter(o=>!replaced.includes(o.t)&&!['door','window'].includes(o.t))},{visibility:'roof-off'});
     accentLights=glow.lights.filter(l=>['fire','sign','landscape'].includes(l.kind)).slice(0,4).map((l,i)=>({...l,id:'accent-'+i,kind:'accent',intensity:75}));
     return faces.concat(glow.faces.filter(f=>f.emissive)).map((f,i)=>({id:'legacy-'+i,type:'polygon',points:f.points,kind:f.kind,material:slot(f),color:f.color}));
   }
-  function lighting(lights){
-    const time=doc.state.lighting.time,night=time==='night',dusk=time==='dusk';
-    const bg=night?'#071426':dusk?'#6d788b':'#adc7d6';scene.background=new THREE.Color(bg);scene.fog=new THREE.Fog(bg,160,650);
-    scene.environmentIntensity=night?.18:dusk?.6:.95;
-    const hemi=new THREE.HemisphereLight(night?'#7594d1':'#dceaff',night?'#282c32':'#706451',night?.25:.9);model.add(hemi);
-    const sun=new THREE.DirectionalLight(night?'#9baee8':dusk?'#ffd1a0':'#fff4dc',night?.35:dusk?2.2:3.2);
-    const s=doc.state;sun.position.set(s.shopW*.2,Math.max(50,s.wallHeight*4),s.shopD*.55);sun.target.position.set(s.shopW/2,0,-s.shopD/2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-    const span=Math.max(s.shopW,s.shopD)*.85+30;Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:.5,far:600});sun.shadow.bias=-.0003;sun.shadow.normalBias=.1;sun.shadow.radius=3;model.add(sun,sun.target);
-    // Practical lights are bounded. Only two cast shadows to keep touch devices usable.
-    const practical=lights.filter(l=>l.kind==='interior').slice(0,8).concat(lights.filter(l=>l.kind==='exterior').slice(0,4),lights.filter(l=>l.kind==='accent').slice(0,4));
-    practical.forEach((l,i)=>{if(l.kind==='accent'){const light=new THREE.PointLight(l.color||'#ffc080',l.intensity*5,22,2);light.position.copy(vector(l.position));model.add(light);return;}const light=new THREE.SpotLight(night?(l.kind==='interior'?'#ffd09a':'#ffcf8e'):(l.color||'#ffd6a0'),(l.intensity||150)*(night?8:dusk?9:5),Math.max(35,s.wallHeight*3),Math.PI*.38,.6,2);light.position.copy(vector(l.position));light.target.position.copy(vector(l.target||[l.position[0],l.position[1],0]));light.castShadow=i<2;light.shadow.mapSize.set(1024,1024);light.shadow.bias=-.0004;light.shadow.normalBias=.06;model.add(light,light.target);});
-    if(night){const points=[];for(let i=0;i<420;i++){const a=random()*Math.PI*2,r=230+random()*180;points.push(s.shopW/2+Math.cos(a)*r,80+random()*170,-s.shopD/2+Math.sin(a)*r);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));const star=new THREE.Points(g,new THREE.PointsMaterial({color:'#c4d3ef',size:.45,sizeAttenuation:true}));model.add(star);}
-  }
+  function lighting(lights){const rig=createLighting(doc,lights);model.add(rig.group);scene.background=new THREE.Color(rig.background);scene.environmentIntensity=rig.environmentIntensity;scene.fog=new THREE.Fog(rig.background,rig.fogNear,rig.fogFar);}
   function update(next){
     const key=JSON.stringify(next);if(key===fingerprint)return;fingerprint=key;doc=next;clearModel();seed=187;
-    const p=doc.state.presentation,structure=GarageArchitecture.build(doc,p),furniture=GarageFurnishings.build(doc,p),vehicles=GarageVehicles.build(doc,p);
-    const descriptors=structure.meshes.concat(furniture.meshes,vehicles.meshes,legacy(doc,[...furniture.replacedTypes,...vehicles.replacedTypes]));
+    const p=doc.state.presentation,structure=GarageArchitecture.build(doc,p),furniture=GarageFurnishings.build(doc,p),vehicles=GarageVehicles.build(doc,p),loft=GarageLoft.build(doc);
+    if(p.assets==='detailed'){for(let i=0;i<doc.items.length;i++){const item=doc.items[i];if(!GarageModel.isVisible(doc,item)||!['couch','office'].includes(item.t))continue;const detailed=assetLibrary.furniture(item);if(detailed.replaced.size){model.add(detailed.group);furniture.meshes=furniture.meshes.filter(m=>m.itemIndex!==i||(!detailed.replaced.has('*')&&!detailed.replaced.has(m.kind)));}}for(const a of loft.assetItems||[]){if(!['couch','office'].includes(a.item.t))continue;const detailed=assetLibrary.furniture(a.item,a.elevation,a.mirror);if(detailed.replaced.size){model.add(detailed.group);loft.meshes=loft.meshes.filter(m=>m.assetGroup!==a.id||(!detailed.replaced.has('*')&&!detailed.replaced.has(m.kind)));}}}
+    onAssetsStatus(p.assets==='detailed'?assetLibrary.status():'');
+    const descriptors=structure.meshes.concat(furniture.meshes,vehicles.meshes,loft.meshes,legacy(doc,[...furniture.replacedTypes,...vehicles.replacedTypes]));
     const s=doc.state,span=Math.max(s.shopW,s.shopD)*3;
     descriptors.push({id:'site-ground',type:'box',position:[s.shopW/2,s.shopD/2,-.7],size:[span,span,.2],material:'ground',color:s.environment==='desert'?'#9a8b75':s.environment==='studio'?'#757c79':'#4e5b46'});
     descriptors.push({id:'approach',type:'box',position:[s.shopW/2,-18,-.22],size:[s.shopW+12,36,.22],material:'concrete',color:'#898b87'});
@@ -122,11 +115,12 @@ export function create(canvas,{onError=()=>{}}={}){
       mirror.material.fragmentShader=mirror.material.fragmentShader.replace('blendOverlay( base.rgb, color ), 1.0','blendOverlay( base.rgb, color ), 0.18');
       mirror.material.transparent=true;mirror.material.depthWrite=false;mirror.renderOrder=2;model.add(mirror);reflections.push(mirror);
     }
-    lighting(structure.lights.concat(furniture.lights||[],accentLights));renderer.toneMappingExposure=p.exposure;
+    lighting(loft.lights.concat(structure.lights,furniture.lights||[],accentLights));renderer.toneMappingExposure=p.exposure;
     if(first){preset('hero');first=false;}resize();draw();
   }
   function preset(name){if(!doc)return;const s=doc.state,W=s.shopW,D=s.shopD,H=s.wallHeight;let position,target,fov=50;
-    if(name==='interior'){position=[W*.22,D*.12,5.5];target=[W*.7,D*.82,6];fov=65;}
+    if(name==='loft'&&doc.state.loft.enabled){const l=doc.state.loft;position=[l.x+l.width*.5,l.y-6,l.elevation+5.5];target=[l.x+l.width*.5,l.y+l.depth*.6,l.elevation+4.8];fov=65;}
+    else if(name==='interior'){position=[W*.22,D*.12,5.5];target=[W*.7,D*.82,6];fov=65;}
     else if(name==='front'){position=[W/2,-Math.max(28,W*.95),H*.8];target=[W/2,D*.3,H*.48];}
     else if(name==='workshop'){position=[W*.78,D*.7,5.5];target=[W*.2,D*.91,5.5];fov=65;}
     else{position=[W*1.35,-Math.max(W,D)*.65,H*1.45];target=[W*.45,D*.38,H*.45];}
@@ -144,5 +138,5 @@ export function create(canvas,{onError=()=>{}}={}){
     finally{renderer.setPixelRatio(ratio);renderer.setSize(previous.x,previous.y,false);camera.aspect=aspect;camera.updateProjectionMatrix();draw();}
   }
   const lost=e=>{e.preventDefault();setActive(false);onError(Error('The graphics context was interrupted. Reopen Render studio to try again, or keep designing in the planning view.'));};canvas.addEventListener('webglcontextlost',lost);
-  return{update,preset,camera:snapshot,restore,resize,setActive,exportPNG,dispose(){disposed=true;setActive(false);controls.dispose();clearModel();textures&&Object.values(textures).forEach(t=>t.dispose());environment.dispose();renderer.dispose();canvas.removeEventListener('webglcontextlost',lost);}};
+  return{update,preset,camera:snapshot,restore,resize,setActive,exportPNG,whenReady:()=>assetLibrary.whenReady(),dispose(){disposed=true;setActive(false);controls.dispose();clearModel();assetLibrary.dispose();textures&&Object.values(textures).forEach(t=>t.dispose());environment.dispose();renderer.dispose();canvas.removeEventListener('webglcontextlost',lost);}};
 }

@@ -407,6 +407,8 @@
       for(const f of faces){f.color=illuminate(f.color,f.points,f.emissive);if(f.stroke)f.stroke=illuminate(f.stroke,f.points,false);}
       for(const l of lines)l.color=illuminate(l.color,l.points,false);
     }
+    const loft=Model.loftLayout(doc);
+    if(loft&&state.layers?.rooms?.visible!==false){const l=loft,E=l.elevation,col='#a28b66';box(l.x,l.y,l.w,l.d,.45,col,'loft-deck',E-.45);for(const p of l.posts)box(p[0]-.2,p[1]-.2,.4,.4,E-.45,col,'loft-post');const a=l.stairs,step=a.d/a.steps,rise=E/a.steps;for(let i=0;i<a.steps;i++)box(a.x,a.y+i*step,a.w,step,.12,col,'loft-stair',(i+1)*rise-.12);if(l.room==='office'){box(l.x,l.y+l.d-.15,l.w,.15,l.roomHeight,'#c7c2b4','loft-wall',E);box(l.x,l.y,.15,l.d,l.roomHeight,'#c7c2b4','loft-wall',E);box(l.x+l.w-.15,l.y,.15,l.d,l.roomHeight,'#c7c2b4','loft-wall',E);face([[l.x,l.y-.03,E+.4],[l.x+l.w,l.y-.03,E+.4],[l.x+l.w,l.y-.03,E+l.roomHeight],[l.x,l.y-.03,E+l.roomHeight]],'#809ba3','loft-glazing');box(l.x,l.y-.07,l.w,.1,.15,'#344650','loft-trim',E+l.roomHeight);}else{for(const y of [l.y,l.y+l.d])box(l.x,y,l.w,.12,.12,'#40555d','loft-rail',E+3.4);}}
     return{faces,lines,objects,lights,roofPeak:peak};
   }
 
