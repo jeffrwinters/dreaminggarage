@@ -1,0 +1,48 @@
+# Interactive designer progress
+
+Plan: `ux-implementation-plan.md`; spec: `ux-design.md`.
+
+## Decisions
+
+- User requested autonomous implementation and deferred questions. Work proceeds on a feature branch in the existing workspace to keep the requested repo directly reviewable.
+- Preserve the original app at `classic.html`; new designer is the default `dreamer.html` entry.
+- Interior view in this batch is a cutaway; first-person navigation remains UX-16.
+
+## Delivery ledger
+
+All ten first-delivery outcomes are implemented on `codex/interactive-builder-ux`.
+
+| Item | Status | Evidence |
+|---|---|---|
+| UX-01 Responsive workspace | Complete | Chrome desktop 1536px and mobile 390×844 checks; drawer opens/closes; sections and inspector remain reachable. |
+| UX-02 Building dimensions | Complete | Live 40→48 ft width update; undo restores 40 ft; model tests cover minimum/maximum dimensions and resize reconciliation. |
+| UX-03 Finishes & surroundings | Complete | Classic barn palette updates the shell in Chrome; validated color/environment controls and wainscot geometry. |
+| UX-04 Openings | Complete | Front door moved to left wall at 12 ft offset in Chrome; 90 ft width rejected inline without changing the document; four-wall geometry tests. |
+| UX-05 Scale objects | Complete | Catalog search for boat, add, duplicate and undo verified in Chrome; edit/rotate/delete round trips and escaped labels covered by workspace tests. |
+| UX-06 Camera navigation | Complete | Chrome plan/3D switching, orbit drag and front preset; corrected all four preset yaw directions; projection and picking tests. |
+| UX-07 Interior & structure views | Complete | Exterior, roof-off and frame visually inspected; four modes exercised at extreme sizes; interior is an intentionally scoped cutaway. |
+| UX-08 Lean-tos | Complete | Right lean-to enabled in Chrome; all four walls, enclosure geometry and impossible-eave validation covered by tests. |
+| UX-09 Undo/redo & help | Complete | Door edits, plan drag, duplicate and starter replacement undone; touch-accessible mobile undo verified; typing-safe shortcut tests. |
+| UX-10 Save/import/share/export | Complete | Reload restores autosave; generated share link opened, edited to 50×80 and reloaded without losing edits; legacy JSON paste imported; malformed JSON rejected with model intact. File handler migration/size limits are automated tests. Export controls generate JSON/PNG through browser download APIs. |
+
+## Final verification
+
+- `npm test`: **49 passed, 0 failed**.
+- `node --check` on all designer modules and preview server: passed.
+- `git diff --check`: passed.
+- Independent review identified shared-link reload data loss, wrong preset labels, missing mobile undo, stale label preference and opening occlusion. All were addressed. Relevant model/controller/rendering regressions were observed failing before fixes and passing afterward. No review findings remain deferred.
+- Renderer follow-up: composite wall surfaces so the host wall cannot paint over either front door; draw panel seams below openings; keep cutaway far walls behind corner equipment. Browser refresh visually confirmed both front doors.
+
+## Browser verification limits
+
+The Chrome extension's file chooser automation requires its file-URL permission, which is disabled. No browser settings were changed. A tested paste-JSON import is available as an alternative; the file import handler is exercised in automated workspace tests. The extension did not report a download event after the JSON export action, so native download completion was not independently confirmed. Browser-internal download inspection is blocked by browser policy and was not bypassed. Core interaction passes produced no application-script failures; extension messaging errors appeared after the upload attempt.
+
+## Scope decisions and costs
+
+- Work stays in the existing repo on a feature branch. No worktree was created because the user asked to defer questions; main is preserved. Cost: the user's current checkout is the feature branch.
+- Use dependency-free axonometric canvas rendering. Cost: stylized assets and fixed elevation rather than photorealistic perspective.
+- Ship interior as a cutaway. Cost: first-person walking remains UX-16.
+- Preserve costs/AI in `classic.html`. Cost: new shell/lean-to settings are not yet part of pricing; integration remains UX-21.
+- Use one local autosave and self-contained share snapshots. Cost: no account sync or named cloud library; large designs should use JSON backups.
+
+Remaining product questions are queued in `ux-backlog.md`. No production deploy, remote push or merge was performed.

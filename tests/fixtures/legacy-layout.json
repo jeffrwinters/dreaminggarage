@@ -1,0 +1,7 @@
+{
+  "state": {"shopW":50,"shopD":80,"lotW":120,"lotD":160,"labels":false,"snap":true},
+  "items": [
+    {"t":"car","x":5,"y":8,"w":8,"h":16,"layer":"building","name":"Legacy car","color":"#5fa8ff"},
+    {"t":"door","x":3,"y":0,"w":14,"h":1,"color":"#e6e5dc"}
+  ]
+}
