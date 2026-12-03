@@ -3,7 +3,7 @@ const vm=require('node:vm');
 const M=require('../designer-model.js'),T=require('../designer-tools.js');
 const Library=require('../designer-library.js'),Walk=require('../designer-walk.js');
 // Exercise real workspace commands and models with only DOM/OS boundaries replaced.
-function workspace({doc,hash='',storageError=false}={}){
+function workspace({doc,hash='',storageError=false,hitIndex=-1}={}){
   const elements=new Map(),handlers={},windowHandlers={},frames=new Map(),stored=new Map();let frameId=0,lastView,lastDoc,lastCamera;
   if(doc)stored.set('gd_designer_v2',JSON.stringify(doc));
   const storage={getItem:key=>stored.get(key)??null,setItem(key,value){if(storageError)throw Error('No storage');stored.set(key,value);}};
@@ -15,7 +15,7 @@ function workspace({doc,hash='',storageError=false}={}){
   const context={
     GarageModel:M,GarageTools:T,GaragePlanning:require('../designer-planning.js'),GarageStarters:require('../designer-starters.js'),GaragePanels:require('../designer-panels.js'),GarageExperiencePanels:require('../designer-experience-panels.js'),GarageLibrary:Library,
     GarageWalk:{...Walk,render(ctx,canvas,doc,camera){lastCamera={...camera};lastDoc=JSON.parse(JSON.stringify(doc));return Walk.render(ctx,canvas,doc,camera);}},
-    GarageScene:{render(_ctx,_cv,_doc,view){lastView={...view};lastDoc=JSON.parse(JSON.stringify(_doc));return{hits:[]};}},
+    GarageScene:{render(_ctx,_cv,_doc,view){lastView={...view};lastDoc=JSON.parse(JSON.stringify(_doc));return{scale:10,hits:hitIndex<0?[]:[{index:hitIndex,points:[{x:100,y:100},{x:220,y:100},{x:220,y:220},{x:100,y:220}]}]};}},
     document:{activeElement:{tagName:'BODY'},hidden:false,getElementById:element,querySelectorAll(){return[];},addEventListener(k,fn){handlers[k]=fn;}},localStorage:storage,location,history:browserHistory,URL,URLSearchParams,
     ResizeObserver:class{observe(){}},setTimeout(){return 0;},clearTimeout(){},requestAnimationFrame(fn){frames.set(++frameId,fn);return frameId;},cancelAnimationFrame(id){frames.delete(id);},addEventListener(name,fn){windowHandlers[name]=fn;},
     FormData:class{constructor(form){this.data=form.values;}get(k){return this.data[k]??null;}has(k){return Object.hasOwn(this.data,k);}}

@@ -18,10 +18,11 @@ npm test
 
 ## Plan your space
 
+- Use Build, Arrange, Style, Views and Save to find controls. Apply stays visible at the bottom of the active form; Revert clears unapplied field edits.
 - Size the shell, choose finishes, and add lean-tos or connected porches.
 - Add doors/windows and edit exact wall offsets and elevations.
 - Search the scale-object catalog; edit, duplicate, rotate, or delete items.
-- Use Floor plan to drag objects; use 3D to orbit and inspect exterior, roof-off, framing, or interior cutaway views.
+- Drag objects in Floor plan or 3D edit to arrange them. Drag empty space in 3D to orbit. Preview is for cameras, materials and lighting; Edit layout returns to arranging. View changes preserve your camera.
 - Open Planning for footprint/door-access conflicts, selected-object wall clearances, and saved two-point measurements. Nearby edges and centerlines snap while dragging; Planning can turn alignment off.
 - Use Layers to hide or lock groups. Locked objects stay selectable for inspection. Reorder objects or assign a different design layer in the item inspector.
 - Open Ideas for a footprint wizard or five curated starter layouts, including the night-lit After-hours retreat. Preview first; Apply replaces the design and Undo restores it.
@@ -37,6 +38,7 @@ Walk inside for an eye-level perspective with collision, keyboard/touch navigati
 - [Design decisions](docs/ux-design.md)
 - [Implementation plan](docs/ux-implementation-plan.md)
 - [Delivery progress and verification](docs/ux-progress.md)
+- [Browser usability audit and fixes](docs/usability-interactions-audit.md)
 - [Loft, asset and lighting plan](docs/loft-assets-lighting-plan.md)
 - [Detailed furniture sources and licenses](docs/asset-sources.md)
 - [Presentation renderer plan](docs/presentation-renderer-plan.md)

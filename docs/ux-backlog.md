@@ -76,3 +76,7 @@ Next rendering priorities: editable room topology and upper levels/stairs; stabl
 Implemented one configurable mezzanine with upstairs office/lounge/open deck, stairs/guards, floor-level plan views and upstairs cameras. Added local detailed furniture with licenses/manifests and area lighting with temperature/brightness/softness controls. See `ux-progress.md` for scope and verification. This advances R-02–05; multi-room topology, production-quality vehicle assets and full indirect lighting remain open.
 
 Additional queued questions: preferred real vehicle models, upper-room partition workflow, stair/manufacturer constraints and lower-powered device quality defaults. Current defaults favor one saved loft, uniform asset fitting and locally hosted modest-size textures.
+
+## Interaction clarity follow-up
+
+Browser testing identified excessive navigation, plan-only object dragging, hidden Apply/item actions, camera resets and overlapping-object picking. The fixes and remaining UX gaps are recorded in `usability-interactions-audit.md`. Direct3D editing advances UX-26; the realistic preview remains camera-only with an explicit Edit layout route. Next interaction priorities are loft drag/resize handles, GPU-view object editing and persistent/live form edits.

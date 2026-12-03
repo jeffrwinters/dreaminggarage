@@ -274,7 +274,7 @@
       const centerInside=o.x+o.w/2>0&&o.x+o.w/2<W&&o.y+o.h/2>0&&o.y+o.h/2<D;
       if(shellVisible&&exterior&&centerInside&&o.layer!=='property')return;
       if(walk&&!centerInside)return;
-      const x=o.x,y=o.y,w=o.w,d=o.h,z=heights[o.t]||4,col=o.color||'#82a4ad';
+      const faceStart=faces.length,x=o.x,y=o.y,w=o.w,d=o.h,z=heights[o.t]||4,col=o.color||'#82a4ad';
       let points;
       if(['car','truck','sxs'].includes(o.t)){
         const vertical=d>=w;
@@ -389,7 +389,7 @@
       const hitHeight=(o.t==='tree'||o.t==='bush')?z*1.2:z;
       const pickPoints=[...points,[x,y,0],[x+w,y,0],[x+w,y+d,0],[x,y+d,0],
         [x,y,hitHeight],[x+w,y,hitHeight],[x+w,y+d,hitHeight],[x,y+d,hitHeight]];
-      objects.push({index,points,pickPoints,label:o.name||o.text||names[o.t]||o.t});
+      objects.push({index,points,pickPoints,...(o.t==='lift'?{hitParts:faces.slice(faceStart).map(f=>f.points)}:{}),label:o.name||o.text||names[o.t]||o.t});
     });
     if(dark){
       const ambient=lighting.time==='dusk'?.64:.31;
@@ -487,7 +487,7 @@
     }
     commands.sort((a,b)=>a.depth-b.depth);
     for(const command of commands)command.parts.forEach(paint);
-    const hits=scene.objects.slice().sort((a,b)=>depth(a.points)-depth(b.points)).map(o=>({index:o.index,points:hull((o.pickPoints||o.points).map(screen))}));
+    const hits=scene.objects.slice().sort((a,b)=>depth(a.points)-depth(b.points)).map(o=>({index:o.index,points:hull((o.pickPoints||o.points).map(screen)),...(o.hitParts?{regions:o.hitParts.map(part=>part.map(screen))}:{})}));
     if(view.labels===undefined?state.labels:view.labels){
       ctx.font='11px system-ui,sans-serif';ctx.textAlign='center';
       for(const o of scene.objects){

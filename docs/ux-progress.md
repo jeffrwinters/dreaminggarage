@@ -113,3 +113,13 @@ Verification: **149 automated tests pass**, only **4 new focused checks**. Brows
 Independent review found no blocking issues in model validation, shared layout, asset cache/disposal, late-load handling, light limits or export guards. A clearance error-message mismatch was corrected. Fallbacks retain procedural furniture if an asset fails; export waits for currently requested assets (up to15seconds), then can capture the fallback. Full network-failure appearance and diverse device GPU performance remain practical limits of this lean pass.
 
 Queued: multiple independent upper rooms, internal partition editing, stairs/structural manufacturer rules, floor-specific measurements, licensed detailed vehicles, richer environment/landscaping, improved indirect light and final-quality rendering. No provider, paid asset account, cloud job or reference-image upload was introduced.
+
+## Usability follow-up: interaction clarity
+
+Task-oriented Chrome findings and before/after evidence: `usability-interactions-audit.md`. This pass responds to the user's report that the existing interactions were unintuitive.
+
+Delivered compact workflow navigation; persistent Apply/draft/Revert controls; first-position item actions and Place on canvas/Add another item; direct3D dragging with wall-constrained openings, snap, locks and Undo; frame-aware lift picking plus selected-item hit priority; clearer camera-preview/editing labels; per-mode camera/zoom/pan preservation; open initial item placement; automatic mobile reveal; and roof-off loft creation feedback.
+
+Independent review found and reproduced a cancellation bug: mode changes/Escape could leave an unsaved transient move that a later edit committed. Fixed with rollback on cancellation, Escape and blur, and a regression covering late pointerup. Full suite **153 passes**, only **4 new tests**. Desktop/mobile browser re-ran add/place/drag/Undo, intentional car-on-lift overlap, Apply/Revert, camera round trips and loft visibility. No final-pass application-script errors observed.
+
+Still queued: GPU-preview direct editing, loft drag handles, live field updates/persistent drafts and broader keyboard/focus/onboarding testing. This improves the current flow without claiming all usability issues are resolved.
