@@ -18,7 +18,7 @@ npm test
 
 ## Plan your space
 
-- Size the shell, choose finishes, and add lean-tos.
+- Size the shell, choose finishes, and add lean-tos or connected porches.
 - Add doors/windows and edit exact wall offsets and elevations.
 - Search the scale-object catalog; edit, duplicate, rotate, or delete items.
 - Use Floor plan to drag objects; use 3D to orbit and inspect exterior, roof-off, framing, or interior cutaway views.
@@ -27,7 +27,7 @@ npm test
 - Open Ideas for a footprint wizard or four curated starter layouts. Preview first; Apply replaces the design and Undo restores it.
 - Changes autosave in this browser. Use undo/redo while experimenting. Export JSON for a portable backup, PNG for a picture, or a self-contained link to share a copy.
 
-The interior is a cutaway planning view, not a first-person walkthrough. The model uses axonometric canvas rendering and editable planning dimensions rather than CAD or engineering calculations. The classic cost estimator remains a separate workflow; it does not yet price the new shell/lean-to settings. Existing classic named saves remain in their original browser storage.
+Walk inside for an eye-level perspective with collision, keyboard/touch navigation and reset/exit. Lighting offers day, dusk and night. My designs stores named snapshots with remix, explicit update and recoverable archive on this browser/device; cloud sync is not enabled. The canvas preview uses editable planning dimensions rather than CAD or engineering calculations. Photorealistic still rendering is a separate roadmap milestone. The classic cost estimator remains a separate workflow; it does not yet price the new shell/lean-to settings. Existing classic named saves remain in their original browser storage.
 
 ## Product and implementation records
 
@@ -35,8 +35,12 @@ The interior is a cutaway planning view, not a first-person walkthrough. The mod
 - [Design decisions](docs/ux-design.md)
 - [Implementation plan](docs/ux-implementation-plan.md)
 - [Delivery progress and verification](docs/ux-progress.md)
+- [Immersive delivery plan](docs/immersive-experience-plan.md)
+- [Rendering quality target and roadmap](docs/rendering-vision.md)
+- [Reference UX audit](docs/reference-ux-audit.md)
+- [Public source and license research](docs/reference-source-research.md)
 - [Original product roadmap](docs/garage-dreaming-roadmap.md)
 
 ## Code map
 
-`designer-model.js` owns validated documents, opening geometry, migration, history and share encoding. `designer-scene.js` renders the 3D model without changing the document. `designer.js` connects controls and pointer interactions. `designer-tools.js` contains input/coordinate helpers. `designer-planning.js` owns warnings, distances, clearances and alignment; `designer-starters.js` owns curated/wizard layouts; `designer-panels.js` renders their semantic controls. Tests use Node's built-in runner; no browser package is required for the automated suite. Desktop and mobile browser verification is recorded separately in the progress document.
+`designer-model.js` owns validated documents, opening geometry, migration, history and share encoding. `designer-scene.js` renders the 3D model without changing the document. `designer.js` connects controls and pointer interactions. `designer-tools.js` contains input/coordinate helpers. `designer-planning.js` owns warnings, distances, clearances and alignment; `designer-starters.js` owns curated/wizard layouts; `designer-panels.js` renders their semantic controls. `designer-walk.js` owns camera/collision/perspective rendering, `designer-library.js` owns atomic named-snapshot storage, and `designer-experience-panels.js` supplies their controls. Tests use Node's built-in runner; no browser package is required for the automated suite. Desktop and mobile browser verification is recorded separately in the progress document.

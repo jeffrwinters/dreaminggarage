@@ -62,3 +62,21 @@ Plan and decisions: `planning-experience-plan.md`. Work branch: `codex/planning-
 Verification: expanded suite **89 passed, 0 failed**; all first-delivery tests remain green. Syntax checks and whitespace checks pass. Desktop and 390×844 Chrome workflows exercised all three new panels, measuring, warning generation, locks and previews. Review identified an active-measurement lock bypass after Undo and stale pointer completion after Escape; both reproduced RED→GREEN. No material review findings remain open.
 
 Assumptions carried forward: 3 ft door approach is editable-code planning guidance, not a certified clearance; snapping tolerance is visual and capped at 1 ft; wizard favors comfortable single-row bays and may suggest a wide building; no structural engineering, immersive walking or account system is implied. These are documented implementation choices, not answers to the user's queued product questions.
+
+## Third delivery: UX-16 through UX-20 foundation
+
+Plan: `immersive-experience-plan.md`. Rendering target: `rendering-vision.md`. Reference audit and source/license research: `reference-ux-audit.md` and `reference-source-research.md`.
+
+| Item | Status | Evidence and scope |
+|---|---|---|
+| UX-16 First-person navigation | Implemented | Real perspective with near clipping, inside-shell camera, footprint collision, WASD/arrows, pointer look, touch buttons, reset/exit and minimap. Camera changes do not edit the document. Main building only. |
+| UX-17 Richer models | Implemented procedural milestone | Cars/trucks with wheels/glass/detail, boats with cockpit/seats, lift columns/arms, detailed workshop/lifestyle geometry. Bounded geometry/light counts tested with 500 objects. Licensed textured production assets remain R-03/04. |
+| UX-18 Porches | Implemented | Four-wall decks/posts/roofs/railings; saved corner connections and asymmetric-drop transition closures; headroom and lean-to conflict validation; plan extents. Manufacturer-specific hip geometry remains queued. |
+| UX-19 Day/night | Implemented preview milestone | Day/dusk/night, interior/exterior/accent toggles, fixture/emissive hints and night shading in both model and walkthrough. Not physically calculated illumination. |
+| UX-20 Library | Local foundation implemented; cloud incomplete | Named snapshots, thumbnails, explicit update, open/remix, rename/duplicate and recoverable archive. Atomic storage failures, unique names and 50-record bound. No account/sync/short hosted URL service. |
+
+Verification: `npm test` **137 passed, 0 failed**. Independent review found saved-design identity mismatched after Undo, invisible outside-center objects blocking movement and a mismatched-drop porch roof gap; all reproduced with failing regressions and fixed. Identity now follows the document history and resolves renamed/archived records safely. All previous tests remain green.
+
+Chrome desktop checked perspective navigation, movement/look controls, night lighting, front/right joined porches with railings, named save, remix and archive/restore. Mobile 390×844 checked reachable mode, movement/look/reset/exit controls and layout. Viewport override reset afterward. No application errors reported during these checks. File/download automation limits from previous delivery remain unchanged.
+
+Rendering images supplied by the user are documented as the ultimate target; this release does not claim photorealistic output. Next architectural work is the shared scene/material/asset pipeline, with floorplan consistency preserved across interior and exterior views.

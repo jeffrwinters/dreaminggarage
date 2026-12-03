@@ -5,19 +5,22 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Designer · Garage Dreaming</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="designer.css?v=planning-2">
-  <script defer src="designer-model.js?v=planning-2"></script>
-  <script defer src="designer-tools.js?v=planning-2"></script>
-  <script defer src="designer-planning.js?v=planning-2"></script>
-  <script defer src="designer-starters.js?v=planning-2"></script>
-  <script defer src="designer-panels.js?v=planning-2"></script>
-  <script defer src="designer-scene.js?v=planning-2"></script>
-  <script defer src="designer.js?v=planning-2"></script>
+  <link rel="stylesheet" href="designer.css?v=immersive-3">
+  <script defer src="designer-model.js?v=immersive-3"></script>
+  <script defer src="designer-tools.js?v=immersive-3"></script>
+  <script defer src="designer-planning.js?v=immersive-3"></script>
+  <script defer src="designer-starters.js?v=immersive-3"></script>
+  <script defer src="designer-panels.js?v=immersive-3"></script>
+  <script defer src="designer-scene.js?v=immersive-3"></script>
+  <script defer src="designer-walk.js?v=immersive-3"></script>
+  <script defer src="designer-library.js?v=immersive-3"></script>
+  <script defer src="designer-experience-panels.js?v=immersive-3"></script>
+  <script defer src="designer.js?v=immersive-3"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="index.html" aria-label="Garage Dreaming home"><img src="favicon.svg" alt=""><span>GARAGE<span class="brand-light">DREAMING</span><small>YOUR SPACE. YOUR POSSIBILITIES.</small></span></a>
-    <div class="view-switch" role="group" aria-label="Design mode"><button data-action="mode" data-value="plan">Floor plan</button><button class="selected" data-action="mode" data-value="3d">3D model</button></div>
+    <div class="view-switch" role="group" aria-label="Design mode"><button data-action="mode" data-value="plan">Floor plan</button><button class="selected" data-action="mode" data-value="3d">3D model</button><button data-action="mode" data-value="walk">Walk<span class="desktop-label"> inside</span></button></div>
     <div class="history" role="group" aria-label="History"><button id="undo" data-action="undo" title="Undo (Ctrl/⌘ Z)" aria-label="Undo">↶</button><button id="redo" data-action="redo" title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo">↷</button></div>
     <span id="save-status" class="save-status" role="status">Ready</span>
     <button class="quiet" data-action="help" aria-label="Open designer help">? <span class="desktop-label">Help</span></button>
@@ -31,11 +34,14 @@
         <button data-section="finishes">◒ <span>Finishes</span></button>
         <button data-section="openings">▥ <span>Openings</span></button>
         <button data-section="objects">▧ <span>Objects</span></button>
-        <button data-section="extensions">⊞ <span>Lean-tos</span></button>
+        <button data-section="extensions">⊞ <span>Extensions</span></button>
         <button data-section="planning">⌖ <span>Planning</span></button>
         <button data-section="layers">▱ <span>Layers</span></button>
         <button data-section="ideas">✧ <span>Ideas</span></button>
         <button data-section="save">↗ <span>Save</span></button>
+        <button data-section="tour">◉ <span>Walkthrough</span></button>
+        <button data-section="lighting">☾ <span>Lighting</span></button>
+        <button data-section="library">▧ <span>My designs</span></button>
       </nav>
       <div id="panel" class="panel"></div>
       <div class="editor-footer"><span class="live-dot"></span> Planning in feet <span>•</span> <a href="classic.html">Classic & cost tools ↗</a></div>
@@ -46,13 +52,27 @@
       <div class="scene-top"><div class="view-control"><label for="visibility">Model view</label><select id="visibility"><option value="exterior">Exterior</option><option value="roof-off">Roof off</option><option value="frame">Framing</option><option value="inside">Interior cutaway</option></select></div></div>
       <div id="selection-chip" class="selection-chip" hidden><span id="selection-name"></span><button data-action="inspect">Edit item ↗</button><button data-action="deselect" aria-label="Clear selection">×</button></div>
       <div id="measure-status" class="measure-status" role="status" hidden></div>
+      <div id="walk-hud" class="walk-hud" hidden>
+        <div class="walk-map" id="walk-map"></div>
+        <div class="walk-bar"><span id="walk-position" role="status"></span><button data-action="walk-reset">Reset position</button><button data-action="mode" data-value="3d">Exit walkthrough</button></div>
+        <div class="walk-move-pad" role="group" aria-label="Walkthrough movement">
+          <button class="walk-forward" data-action="walk-step" data-value="forward" data-walk="forward" aria-label="Walk forward">↑</button>
+          <button class="walk-left" data-action="walk-step" data-value="left" data-walk="left" aria-label="Step left">←</button>
+          <button class="walk-back" data-action="walk-step" data-value="back" data-walk="back" aria-label="Walk backward">↓</button>
+          <button class="walk-right" data-action="walk-step" data-value="right" data-walk="right" aria-label="Step right">→</button>
+        </div>
+        <div class="walk-look-pad" role="group" aria-label="Look around">
+          <button data-action="walk-look" data-value="left" aria-label="Look left">↶</button><button data-action="walk-look" data-value="right" aria-label="Look right">↷</button><button data-action="walk-look" data-value="up" aria-label="Look up">⌃</button><button data-action="walk-look" data-value="down" aria-label="Look down">⌄</button>
+        </div>
+        <div class="walk-hint">Drag to look · W/A/S/D or arrows to move · Escape exits</div>
+      </div>
       <div class="camera-presets" role="group" aria-label="Camera presets"><button data-action="preset" data-value="front">Front</button><button data-action="preset" data-value="right">Right</button><button data-action="preset" data-value="back">Back</button><button data-action="preset" data-value="left">Left</button></div>
       <div class="scene-bottom"><button class="primary mobile-only" data-action="open-panel">Customize <span aria-hidden="true">↗</span></button><div class="canvas-hint" id="canvas-hint">Drag to orbit · Scroll to zoom · Click an item to select</div><div class="camera-tools" role="group" aria-label="Camera tools"><button id="orbit-tool" class="selected" data-action="tool" data-value="orbit" title="Orbit or select" aria-label="Orbit or select">↻</button><button id="pan-tool" data-action="tool" data-value="pan" title="Pan view" aria-label="Pan view">✥</button><button id="measure-tool" data-action="measure-toggle" title="Measure two points in plan" aria-label="Measure two points">⌖</button><span></span><button data-action="zoom-out" aria-label="Zoom out">−</button><button data-action="zoom-in" aria-label="Zoom in">+</button><button data-action="fit" title="Fit model (F)" aria-label="Fit model">⛶</button></div></div>
       <div class="planning-note">Dream freely. Verify dimensions and construction details with your builder.</div>
     </main>
   </div>
   <div class="toast" id="toast" role="status" hidden></div>
-  <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-heading"><h2 id="help-title">A little room to explore.</h2><button data-action="close-help" aria-label="Close help">×</button></div><p>Start with a footprint, choose your finishes, then make it your own.</p><dl><dt>Move around</dt><dd>In 3D, drag to orbit. Choose the pan tool to move the view. Scroll or pinch to zoom. F fits the building.</dd><dt>Arrange your space</dt><dd>Switch to Floor plan to drag objects. Click an item or choose it in the Objects list to edit exact dimensions. Doors and windows stay attached to their wall. Nearby edges and centerlines attract items while you drag; turn alignment off in Planning.</dd><dt>Check the fit</dt><dd>Planning lists visible overlaps, objects outside the footprint, and items in a 3 ft interior door-access zone. Choose a warning to inspect it. Use the measurement tool, then click or tap two points. Escape cancels an unfinished measurement.</dd><dt>Organize and explore</dt><dd>Layers can be hidden or locked. Hidden objects stay in your saved design; locked objects can be inspected but cannot be edited. Ideas offers a sizing wizard and starter layouts. Preview first, then choose Use this layout to replace your design. Undo restores the previous one.</dd><dt>Look inside</dt><dd>Roof off exposes your layout. Framing reveals the structure. Interior cutaway hides the front walls for a clearer view inside.</dd><dt>Try something</dt><dd>Undo: Ctrl/⌘ Z. Redo: Ctrl/⌘ Shift Z. Delete removes the selected item. Shortcuts pause while you type.</dd><dt>Keep your ideas</dt><dd>Changes save in this browser. Export a JSON backup or create a share link. Anyone with the link can load the design. Browser storage does not sync between devices.</dd></dl><button class="primary" data-action="close-help">Let's build</button></dialog>
+  <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-heading"><h2 id="help-title">A little room to explore.</h2><button data-action="close-help" aria-label="Close help">×</button></div><p>Start with a footprint, choose your finishes, then make it your own.</p><dl><dt>Move around</dt><dd>In 3D, drag to orbit. Choose the pan tool to move the view. Scroll or pinch to zoom. F fits the building.</dd><dt>Arrange your space</dt><dd>Switch to Floor plan to drag objects. Click an item or choose it in the Objects list to edit exact dimensions. Doors and windows stay attached to their wall. Nearby edges and centerlines attract items while you drag; turn alignment off in Planning.</dd><dt>Check the fit</dt><dd>Planning lists visible overlaps, objects outside the footprint, and items in a 3 ft interior door-access zone. Choose a warning to inspect it. Use the measurement tool, then click or tap two points. Escape cancels an unfinished measurement.</dd><dt>Organize and explore</dt><dd>Layers can be hidden or locked. Hidden objects stay in your saved design; locked objects can be inspected but cannot be edited. Ideas offers a sizing wizard and starter layouts. Preview first, then choose Use this layout to replace your design. Undo restores the previous one.</dd><dt>Look inside</dt><dd>Roof off exposes your layout. Framing reveals the structure. Interior cutaway hides the front walls for a clearer view inside. Walk inside explores at eye level: drag to look, use WASD/arrows or the on-screen controls to move, and Escape to exit. Walls and visible objects block movement. Lighting offers day, dusk and night.</dd><dt>Try something</dt><dd>Undo: Ctrl/⌘ Z. Redo: Ctrl/⌘ Shift Z. Delete removes the selected item. Shortcuts pause while you type.</dd><dt>Keep your ideas</dt><dd>Changes autosave in this browser. My designs keeps named snapshots with remix and recoverable archive; use Update explicitly to overwrite a snapshot. Export a JSON backup or create a share link. Anyone with the link can load the design. Browser storage does not sync between devices.</dd></dl><button class="primary" data-action="close-help">Let's build</button></dialog>
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <noscript>This designer needs JavaScript. Enable it to build your garage.</noscript>
 </body>

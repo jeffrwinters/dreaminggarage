@@ -49,11 +49,22 @@
   function geometry(doc,view={}){
     const state=doc.state,W=state.shopW,D=state.shopD,H=state.wallHeight||12;
     const colors={...palette,...state.colors},mode=view.visibility||'exterior';
-    const exterior=mode==='exterior',frame=mode==='frame';
+    const exterior=mode==='exterior',frame=mode==='frame',walk=mode==='walk';
     const shellVisible=state.layers?.shell?.visible!==false;
-    const faces=[],lines=[],objects=[];
-    const face=(points,color,kind='body',stroke,surface,layer=0)=>faces.push({points,color,kind,stroke,surface,layer});
+    const lighting={time:'day',interior:true,exterior:true,landscape:true,...state.lighting};
+    const dark=lighting.time!=='day';
+    const faces=[],lines=[],objects=[],lights=[];
+    const face=(points,color,kind='body',stroke,surface,layer=0)=>{
+      const result={points,color,kind,stroke,surface,layer};faces.push(result);return result;
+    };
     const line=(points,color,width=1,surface,layer=0)=>lines.push({points,color,width,surface,layer});
+    const addLight=light=>{if(lights.length<64)lights.push(light);};
+    function luminous(points,kind,category,radius=12){
+      const active=dark&&lighting[category];
+      const f=face(points,active?'#ffe4ad':'#c5c9c1',kind,'#485957');f.emissive=!!active;
+      if(active)addLight({position:[0,1,2].map(axis=>points.reduce((sum,p)=>sum+p[axis],0)/points.length),color:'#ffdca0',radius,kind:category==='landscape'?'landscape':category});
+      return f;
+    }
     const peak=H+W*(state.roofPitch||4)/12/(state.roofType==='single'?1:2);
     const top=x=>state.roofType==='single'?H+(W-x)*(state.roofPitch||4)/12:H;
     const wallLengths={north:W,south:W,east:D,west:D};
@@ -70,7 +81,7 @@
       if(wall==='west')heightsAt=[top(0),top(0)];
       if(wall==='east')heightsAt=[top(W),top(W)];
       const cutHeight=mode==='inside'?.6:1.1;
-      const full=exterior||!near;
+      const full=exterior||walk||!near;
       const h0=full?heightsAt[0]:cutHeight,h1=full?heightsAt[1]:cutHeight;
       const wallColor=shade(colors.wall,wall==='east'||wall==='west'?-12:0);
       if(!frame&&(near||!exterior)){
@@ -78,7 +89,7 @@
         const wc=Math.min(state.wainscotHeight||0,h0,h1);
         if(wc>0)face([transform(0,0,.015),transform(len,0,.015),transform(len,wc,.015),transform(0,wc,.015)],colors.wainscot,'wainscot',undefined,wall,1);
         // Vertical panel seams are drawn on the visible exterior surface.
-        if(near&&full)for(let u=2;u<len;u+=2){
+        if((near||walk)&&full)for(let u=2;u<len;u+=Math.max(2,len/70)){
           const zh=h0+(h1-h0)*u/len;
           line([transform(u,Math.min(wc,zh),.02),transform(u,zh,.02)],'rgba(0,0,0,.10)',.6,wall,3);
         }
@@ -102,13 +113,18 @@
         }
       }
     }
-    if(exterior){
+    if(exterior||walk){
       const e=.75;
       if(state.roofType==='single'){
         face([[-e,-e,top(-e)+.14],[W+e,-e,top(W+e)+.14],[W+e,D+e,top(W+e)+.14],[-e,D+e,top(-e)+.14]],colors.roof,'roof',colors.trim);
       }else{
         face([[-e,-e,H],[W/2,-e,peak+.1],[W/2,D+e,peak+.1],[-e,D+e,H]],shade(colors.roof,12),'roof',colors.trim);
         face([[W/2,-e,peak+.1],[W+e,-e,H],[W+e,D+e,H],[W/2,D+e,peak+.1]],colors.roof,'roof',colors.trim);
+      }
+      // Bounded standing-seam cues follow the slope; no texture downloads.
+      for(let y=0;y<=D;y+=Math.max(3,D/60)){
+        const ps=state.roofType==='single'?[[0,y,top(0)+.17],[W,y,top(W)+.17]]:[[0,y,H+.04],[W/2,y,peak+.17],[W,y,H+.04]];
+        line(ps,'rgba(30,46,51,.19)',.6);
       }
     }else if(frame){
       for(let y=0;y<=D;y+=8){
@@ -141,6 +157,81 @@
       }
       line([p(a,depth,outer),p(b,depth,outer)],colors.trim,3);
     }
+
+    // Porches are independent attached outdoor spaces, with explicit corner
+    // joins so a wraparound can be opened up without replacing either side.
+    const porches=state.porches||{};
+    function porchHeights(p){const inner=H-(p.drop||0);return{inner,outer:inner-p.depth*(p.pitch||1.5)/12};}
+    for(const wall of ['north','east','south','west']){
+      const porch=porches[wall];if(!porch?.enabled)continue;
+      const len=wallLengths[wall],a=porch.inset||0,b=len-a,dep=porch.depth;
+      const {inner,outer}=porchHeights(porch),p=(u,v,z)=>wallPoint(wall,u,v,z,state);
+      face([p(a,0,.12),p(b,0,.12),p(b,dep,.12),p(a,dep,.12)],'#b8a58a','porch-deck','#8c826f');
+      if(exterior||walk)face([p(a,0,inner),p(b,0,inner),p(b,dep,outer),p(a,dep,outer)],colors.roof,'porch-roof',colors.trim);
+      const n=Math.max(1,Math.ceil((b-a)/10));
+      for(let i=0;i<=n;i++){
+        const u=a+(b-a)*i/n,point=p(u,dep,0);
+        box(point[0]-.2,point[1]-.2,.4,.4,outer,colors.trim,'porch-post');
+      }
+      if(porch.railing){
+        const p0=p(a,dep,.25),p1=p(b,dep,.25);
+        box(Math.min(p0[0],p1[0])-.08,Math.min(p0[1],p1[1])-.08,Math.max(.16,Math.abs(p1[0]-p0[0])),Math.max(.16,Math.abs(p1[1]-p0[1])),.2,colors.trim,'porch-railing',3);
+        const pickets=Math.min(80,Math.ceil((b-a)/1.5));
+        for(let i=1;i<pickets;i++){
+          const q=p(a+(b-a)*i/pickets,dep,.2);
+          box(q[0]-.06,q[1]-.06,.12,.12,2.8,colors.trim,'porch-railing',.2);
+        }
+      }
+      for(let v=1;v<dep;v+=1.5)line([p(a,v,.13),p(b,v,.13)],'rgba(81,69,52,.20)',.6);
+    }
+    const corners={ne:['north','east',W,0,1,-1],nw:['north','west',0,0,-1,-1],se:['south','east',W,D,1,1],sw:['south','west',0,D,-1,1]};
+    for(const [corner,[horizontal,vertical,cx,cy,sx,sy]] of Object.entries(corners)){
+      const a=porches[horizontal],b=porches[vertical];
+      if(!a?.enabled||!b?.enabled||(a.inset||0)!==0||(b.inset||0)!==0||state.porchCorners?.[corner]===false)continue;
+      const ah=porchHeights(a),bh=porchHeights(b);
+      const points=[[cx,cy,.12],[cx+sx*b.depth,cy,.12],[cx+sx*b.depth,cy+sy*a.depth,.12],[cx,cy+sy*a.depth,.12]];
+      face(points,'#b8a58a','porch-corner-deck','#8c826f').corner=corner;
+      if(exterior||walk){
+        const zs=[Math.min(ah.inner,bh.inner),bh.outer,Math.min(ah.outer,bh.outer),ah.outer];
+        face(points.map((p,i)=>[p[0],p[1],zs[i]]),colors.roof,'porch-corner-roof',colors.trim).corner=corner;
+        // A joined roof uses the lower inner eave. Close the triangular step
+        // along the higher porch so permitted independent drops cannot leave
+        // an open gap between that porch and the connected corner surface.
+        for(const [eave,edge] of [[ah,points[3]],[bh,points[1]]]){
+          if(eave.inner<=zs[0]+1e-9)continue;
+          face([[cx,cy,zs[0]],[cx,cy,eave.inner],[edge[0],edge[1],eave.outer]],colors.trim,'porch-corner-transition',colors.roof).corner=corner;
+        }
+      }
+      const outer=points[2];box(outer[0]-.2,outer[1]-.2,.4,.4,Math.min(ah.outer,bh.outer),colors.trim,'porch-post');
+      if(a.railing||b.railing)for(const [start,end] of [[points[1],points[2]],[points[2],points[3]]]){
+        const before=faces.length;
+        box(Math.min(start[0],end[0])-.08,Math.min(start[1],end[1])-.08,Math.max(.16,Math.abs(end[0]-start[0])),Math.max(.16,Math.abs(end[1]-start[1])),.2,colors.trim,'porch-railing',3);
+        const n=Math.ceil(Math.hypot(end[0]-start[0],end[1]-start[1])/1.5);
+        for(let i=1;i<n;i++){
+          const px=start[0]+(end[0]-start[0])*i/n,py=start[1]+(end[1]-start[1])*i/n;
+          box(px-.06,py-.06,.12,.12,2.8,colors.trim,'porch-railing',.2);
+        }
+        for(let i=before;i<faces.length;i++)faces[i].corner=corner;
+      }
+    }
+
+    if(!exterior){
+      const nx=Math.min(3,Math.max(1,Math.ceil(W/22))),ny=Math.min(4,Math.max(1,Math.ceil(D/24)));
+      for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
+        const x=W*(i+.5)/nx,y=D*(j+.5)/ny;
+        luminous([[x-1,y-.3,H-.4],[x+1,y-.3,H-.4],[x+1,y+.3,H-.4],[x-1,y+.3,H-.4]],'interior-fixture','interior',22);
+      }
+    }
+    for(const wall of ['north','east','south','west']){
+      if(exterior&&!visibleWall(wall,view))continue;
+      const len=wallLengths[wall],p=(u,z)=>wallPoint(wall,u,.12,z,state);
+      const fixtureHeight=Math.min(8,H-1);
+      const f=luminous([p(len/2-.45,fixtureHeight),p(len/2+.45,fixtureHeight),p(len/2+.45,fixtureHeight+.6),p(len/2-.45,fixtureHeight+.6)],'exterior-fixture','exterior',16);
+      f.surface=wall;f.layer=8;
+    }
+    if(!walk)for(const [x,y] of [[-3,-3],[W+3,-3],[-3,D+3],[W+3,D+3]]){
+      if(dark&&lighting.landscape)luminous([[x-.2,y,.3],[x+.2,y,.3],[x+.2,y,.7],[x-.2,y,.7]],'landscape-fixture','landscape',12);
+    }
     }
 
     function box(x,y,w,d,z,color,kind='object',base=0){
@@ -161,7 +252,7 @@
         const width=wall==='north'||wall==='south'?o.w:o.h;
         const bottom=o.t==='door'?0:(o.sill===undefined?3:o.sill);
         const high=o.openingHeight||(o.t==='door'?10:4);
-        const outward=visibleWall(wall,view)?.04:-.04;
+        const outward=walk?-.04:visibleWall(wall,view)?.04:-.04;
         const p=(u,z)=>wallPoint(wall,u,outward,z,state);
         const points=[p(offset,bottom),p(offset+width,bottom),p(offset+width,bottom+high),p(offset,bottom+high)];
         const col=o.t==='door'?(o.color||'#edf0eb'):(o.color||'#89b4c4');
@@ -182,23 +273,60 @@
       }
       const centerInside=o.x+o.w/2>0&&o.x+o.w/2<W&&o.y+o.h/2>0&&o.y+o.h/2<D;
       if(shellVisible&&exterior&&centerInside&&o.layer!=='property')return;
+      if(walk&&!centerInside)return;
       const x=o.x,y=o.y,w=o.w,d=o.h,z=heights[o.t]||4,col=o.color||'#82a4ad';
       let points;
       if(['car','truck','sxs'].includes(o.t)){
         const vertical=d>=w;
-        points=box(x,y,w,d,Math.min(z,2.5),col);
-        const cx=x+w*.17,cy=y+d*.28,cw=w*.66,cd=d*.4;
-        box(cx,cy,cw,cd,z-2.5,shade(col,15),'object',2.5);
-        face([[cx,cy,2.7],[cx+cw,cy,2.7],[cx+cw,cy+cd*.22,z],[cx,cy+cd*.22,z]],'#4f6c78','glass');
-        if(vertical){for(const yy of [y+d*.2,y+d*.74]){box(x-.2,yy,.55,d*.12,1.4,'#263339');box(x+w-.35,yy,.55,d*.12,1.4,'#263339');}}
-        else for(const xx of [x+w*.2,x+w*.74]){box(xx,y-.2,w*.12,.55,1.4,'#263339');box(xx,y+d-.35,w*.12,.55,1.4,'#263339');}
+        const q=(u,v,h)=>vertical?[x+u*w,y+v*d,h]:[x+v*w,y+u*d,h];
+        const localBox=(u,v,uw,vd,height,color,kind,base=0)=>{
+          const a=q(u,v,0),b=q(u+uw,v+vd,0);
+          return box(a[0],a[1],b[0]-a[0],b[1]-a[1],height,color,kind,base);
+        };
+        const belt=Math.min(z*.57,3),cabinEnd=o.t==='truck'?.54:.7;
+        localBox(.02,.02,.96,.96,belt,col,'vehicle-body',.4);
+        // A sloped cabin profile makes roof, windshield and side glazing read
+        // as an automobile rather than a stack of rectangular furniture.
+        const cabin=[q(.17,.27,belt),q(.83,.27,belt),q(.81,.36,z),q(.19,.36,z)];
+        face(cabin,'#466471','vehicle-window');
+        face([q(.19,.36,z),q(.81,.36,z),q(.81,cabinEnd-.08,z),q(.19,cabinEnd-.08,z)],shade(col,15),'vehicle-roof');
+        face([q(.19,cabinEnd-.08,z),q(.81,cabinEnd-.08,z),q(.83,cabinEnd,belt),q(.17,cabinEnd,belt)],'#476675','vehicle-window');
+        for(const u of [.17,.83]){
+          face([q(u,.29,belt+.1),q(u,.37,z-.12),q(u,cabinEnd-.09,z-.12),q(u,cabinEnd-.015,belt+.1)],'#5c7c89','vehicle-window');
+          line([q(u,.48,belt+.15),q(u,.48,z-.15)],colors.trim,.8);
+        }
+        face([q(.22,.012,1),q(.78,.012,1),q(.78,.012,belt-.2),q(.22,.012,belt-.2)],'#26363d','vehicle-grille');
+        for(const u of [.08,.73]){
+          const f=face([q(u,.009,belt-.65),q(u+.19,.009,belt-.65),q(u+.19,.009,belt-.15),q(u,.009,belt-.15)],'#f2e8ca','vehicle-headlight');
+          f.emissive=!!(dark&&lighting.exterior);
+        }
+        const length=vertical?d:w,across=vertical?w:d,rr=Math.min(1.1,length*.065,across*.16);
+        for(const u of [-.025,1.025])for(const v of [.22,.77]){
+          const tire=[];for(let k=0;k<10;k++){const angle=k*Math.PI/5;tire.push(q(u,v+Math.cos(angle)*rr/length,rr+Math.sin(angle)*rr));}
+          face(tire,'#202c32','vehicle-wheel','#111b20');
+          const hub=[];for(let k=0;k<8;k++){const angle=k*Math.PI/4;hub.push(q(u,v+Math.cos(angle)*rr*.45/length,rr+Math.sin(angle)*rr*.45));}
+          face(hub,'#9eaeb1','vehicle-hub');
+        }
+        if(o.t==='truck'){
+          localBox(.14,.6,.72,.34,.18,'#34494f','truck-bed',belt+.02);
+          localBox(.03,.59,.1,.39,.45,col,'truck-bed',belt);
+          localBox(.87,.59,.1,.39,.45,col,'truck-bed',belt);
+        }
         points=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]];
       }else if(['wakeboat','bassboat'].includes(o.t)){
         const hull=d>=w?[[x+w/2,y,z],[x+w,y+d*.28,z],[x+w*.85,y+d,z],[x+w*.15,y+d,z],[x,y+d*.28,z]]:
           [[x+w,y+d/2,z],[x+w*.72,y+d,z],[x,y+d*.85,z],[x,y+d*.15,z],[x+w*.72,y,z]];
-        face(hull,col,'boat','#e3e8e4');
-        face(hull.map(p=>[p[0],p[1],p[2]-2]),shade(col,-28),'boat');
-        box(x+w*.25,y+d*.4,w*.5,d*.35,.5,'#e0ded4','boat',z);
+        const keel=hull.map(p=>[x+w/2+(p[0]-x-w/2)*.72,y+d/2+(p[1]-y-d/2)*.85,Math.max(.2,p[2]-3)]);
+        for(let i=0;i<hull.length;i++)face([hull[i],hull[(i+1)%hull.length],keel[(i+1)%hull.length],keel[i]],shade(col,i%2?-14:-26),'boat-hull');
+        face(hull,'#ece8d9','boat-deck',col);
+        const vertical=d>=w,q=(u,v,h)=>vertical?[x+u*w,y+v*d,h]:[x+v*w,y+u*d,h];
+        const cockpit=[q(.23,.38,z+.025),q(.77,.38,z+.025),q(.77,.83,z+.025),q(.23,.83,z+.025)];
+        face(cockpit,'#47626a','boat-cockpit');
+        for(const v of [.47,.7])for(const u of [.25,.59]){
+          const p=q(u,v,0),p2=q(u+.16,v+.1,0);
+          box(p[0],p[1],p2[0]-p[0],p2[1]-p[1],.5,'#e5dfcd','boat-seat',z+.06);
+        }
+        face([q(.2,.38,z+.05),q(.8,.38,z+.05),q(.72,.43,z+1.2),q(.28,.43,z+1.2)],'#8caeb8','boat-windshield');
         points=hull;
       }else if(o.t==='tree'||o.t==='bush'){
         box(x+w*.45,y+d*.45,w*.12,d*.12,z*.7,'#79563b');
@@ -208,35 +336,93 @@
         points=crown.slice(0,4);
       }else if(o.t==='lift'){
         points=[[x,y,0],[x+w,y,0],[x+w,y+d,0],[x,y+d,0]];
-        box(x,y+d*.3,.8,d*.25,z,col);box(x+w-.8,y+d*.3,.8,d*.25,z,col);
-        box(x+.8,y+d*.42,w-1.6,.5,.4,'#566169','object',1.5);
+        const post=Math.min(.8,w*.12,d*.12),yy=y+d*.43;
+        box(x,yy,post,post,z,col,'lift-column');box(x+w-post,yy,post,post,z,col,'lift-column');
+        for(const xx of [x,x+w-post]){
+          box(xx-.15,yy-.15,post+.3,post+.3,.2,'#566169','lift-base');
+          for(const dy of [-d*.13,d*.13]){
+            const endX=xx===x?x+w*.42:x+w*.58;
+            const arm=[[xx+post/2,yy+post/2,1.4],[endX,yy+dy,1.4],[endX,yy+dy+.25,1.4],[xx+post/2,yy+post/2+.25,1.4]];
+            face(arm,'#798687','lift-arm','#34484f');
+          }
+        }
+      }else if(o.t==='bench'||o.t==='tablesaw'||o.t==='bar'){
+        const topH=o.t==='bar'?3.5:3;
+        points=box(x,y,w,d,.3,o.t==='tablesaw'?'#aeb9b7':'#b6a17d',o.t==='bench'?'bench-top':'worktop',topH-.3);
+        const leg=Math.min(.35,w*.12,d*.12);
+        for(const xx of [x+.15,x+w-leg-.15])for(const yy of [y+.15,y+d-leg-.15])box(xx,yy,leg,leg,topH-.3,'#566c70','bench-leg');
+        if(o.t==='tablesaw'){
+          const blade=[];for(let i=0;i<12;i++){const a=i*Math.PI/6;blade.push([x+w/2,y+d/2+Math.cos(a)*Math.min(1,d*.2),topH+Math.sin(a)*.8]);}
+          face(blade,'#d6dddd','saw-blade','#7d8a8c');
+          box(x+w*.7,y+.1,.12,d-.2,.15,'#62797e','saw-fence',topH);
+        }
+      }else if(o.t==='toolbox'){
+        points=box(x,y,w,d,z,col,'toolbox-body');
+        for(let zz=.45;zz<z-.35;zz+=.6){
+          face([[x+.15,y+d+.025,zz],[x+w-.15,y+d+.025,zz],[x+w-.15,y+d+.025,zz+.45],[x+.15,y+d+.025,zz+.45]],shade(col,-10),'toolbox-drawer','#614d45');
+          line([[x+w*.35,y+d+.04,zz+.3],[x+w*.65,y+d+.04,zz+.3]],'#cdd4d1',1.5);
+        }
+      }else if(o.t==='couch'){
+        points=box(x,y,w,d,1.2,col,'couch-base');
+        box(x,y,w,d*.2,2.1,shade(col,-12),'couch-back',1.1);
+        box(x,y,w*.12,d,1.2,shade(col,-7),'couch-arm',1.1);box(x+w*.88,y,w*.12,d,1.2,shade(col,-7),'couch-arm',1.1);
+        const n=Math.max(2,Math.min(4,Math.round(w/3)));
+        for(let i=0;i<n;i++)box(x+w*.14+i*w*.72/n,y+d*.25,w*.72/n-.08,d*.67,.45,shade(col,9),'couch-cushion',1.2);
       }else{
         points=box(x,y,w,d,z,col);
         if(o.t==='bench'||o.t==='tablesaw'||o.t==='bar')box(x-.1,y-.1,w+.2,d+.2,.3,'#b4a17e','object',z);
         if(o.t==='couch')box(x,y,w,d*.22,1.3,shade(col,-12),'object',z);
         if(o.t==='toolbox')for(let zz=.8;zz<z;zz+=.7)line([[x+.25,y+d+.02,zz],[x+w-.25,y+d+.02,zz]],'#d0d7d4',1);
-        if(o.t==='firepit')face([[x+w*.2,y+d*.2,z+.1],[x+w*.8,y+d*.2,z+.1],[x+w*.8,y+d*.8,z+.1],[x+w*.2,y+d*.8,z+.1]],'#ffb75c','fire');
+        if(o.t==='firepit'){
+          const fire=face([[x+w*.2,y+d*.2,z+.1],[x+w*.8,y+d*.2,z+.1],[x+w*.8,y+d*.8,z+.1],[x+w*.2,y+d*.8,z+.1]],'#ffb75c','fire');
+          fire.emissive=!!(dark&&lighting.landscape);
+          if(fire.emissive)addLight({position:[x+w/2,y+d/2,z+1],color:'#ffb35a',radius:14,kind:'fire'});
+        }
+        if(o.t==='sign'&&dark&&lighting[o.layer==='property'?'landscape':'interior']){
+          const sign=face([[x+.2,y+d+.03,1],[x+w-.2,y+d+.03,1],[x+w-.2,y+d+.03,z-.3],[x+.2,y+d+.03,z-.3]],'#ffce8a','sign-glow');
+          sign.emissive=true;addLight({position:[x+w/2,y+d/2,z/2],color:'#ffbf72',radius:10,kind:'sign'});
+        }
+      }
+      if(dark&&lighting.landscape&&['tree','bush','bed'].includes(o.t)){
+        luminous([[x+w*.4,y+d,.1],[x+w*.6,y+d,.1],[x+w*.6,y+d,.4],[x+w*.4,y+d,.4]],'landscape-fixture','landscape',10);
       }
       const hitHeight=(o.t==='tree'||o.t==='bush')?z*1.2:z;
       const pickPoints=[...points,[x,y,0],[x+w,y,0],[x+w,y+d,0],[x,y+d,0],
         [x,y,hitHeight],[x+w,y,hitHeight],[x+w,y+d,hitHeight],[x,y+d,hitHeight]];
       objects.push({index,points,pickPoints,label:o.name||o.text||names[o.t]||o.t});
     });
-    return{faces,lines,objects,roofPeak:peak};
+    if(dark){
+      const ambient=lighting.time==='dusk'?.64:.31;
+      function illuminate(hex,points,emissive){
+        if(emissive||!/^#[0-9a-f]{6}$/i.test(hex||''))return hex;
+        const center=[0,1,2].map(axis=>points.reduce((sum,p)=>sum+p[axis],0)/points.length);
+        let strength=0;
+        for(const light of lights){
+          const distance=Math.hypot(...center.map((v,i)=>v-light.position[i]));
+          strength=Math.max(strength,Math.max(0,1-distance/light.radius)*.5);
+        }
+        const n=parseInt(hex.slice(1),16),factor=Math.min(.95,ambient+strength);
+        return '#'+[n>>16&255,n>>8&255,n&255].map((v,i)=>Math.min(255,Math.round(v*factor+[4,9,18][i])).toString(16).padStart(2,'0')).join('');
+      }
+      for(const f of faces){f.color=illuminate(f.color,f.points,f.emissive);if(f.stroke)f.stroke=illuminate(f.stroke,f.points,false);}
+      for(const l of lines)l.color=illuminate(l.color,l.points,false);
+    }
+    return{faces,lines,objects,lights,roofPeak:peak};
   }
 
   function render(ctx,canvas,doc,view={}){
     const width=canvas.width,height=canvas.height,state=doc.state;
     const scene=geometry(doc,view),environment=state.environment||'meadow';
     const environments={meadow:{sky:'#e7eee8',ground:'#92a38b',grid:'#7f9478'},desert:{sky:'#f4eee3',ground:'#c9b391',grid:'#b7a17f'},studio:{sky:'#e7edf0',ground:'#b7c4c7',grid:'#9fb0b6'}};
-    const env=environments[environment]||environments.meadow;
+    const time=state.lighting?.time||'day';
+    const env=time==='night'?{sky:'#101e33',ground:'#344b46',grid:'#53675d'}:time==='dusk'?{sky:'#8d8191',ground:'#677c68',grid:'#81917c'}:environments[environment]||environments.meadow;
     const gradient=ctx.createLinearGradient(0,0,0,height);
     gradient.addColorStop(0,env.sky);gradient.addColorStop(1,env.ground);
     ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
     const all=scene.faces.flatMap(f=>f.points).concat(scene.lines.flatMap(l=>l.points));
     const p=all.map(v=>project(...v,view));
-    const minX=Math.min(...p.map(v=>v.x)),maxX=Math.max(...p.map(v=>v.x));
-    const minY=Math.min(...p.map(v=>v.y)),maxY=Math.max(...p.map(v=>v.y));
+    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+    for(const v of p){minX=Math.min(minX,v.x);maxX=Math.max(maxX,v.x);minY=Math.min(minY,v.y);maxY=Math.max(maxY,v.y);}
     const pad=Math.min(85,Math.min(width,height)*.12);
     const scale=Math.max(.1,Math.min((width-pad*2)/Math.max(1,maxX-minX),(height-pad*2)/Math.max(1,maxY-minY)))*(view.zoom||1);
     const ox=width/2-(minX+maxX)*scale/2+(view.panX||0);
@@ -260,7 +446,9 @@
     function paint(command){
       if(command.type==='face'){
         const f=command.value;
+        if(f.emissive){ctx.save();ctx.shadowColor='#ffc877';ctx.shadowBlur=15;}
         polygon(f.points.map(screen),f.color,f.stroke||'rgba(32,53,55,.20)',f.kind==='roof'?1.5:.65);
+        if(f.emissive)ctx.restore();
       }else{
         const l=command.value,pts=l.points.map(screen);
         ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));

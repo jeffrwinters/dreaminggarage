@@ -75,7 +75,10 @@
         cost: { slab: 9, construction: 35, insulation: 7, hvac: 6, electrical: 8, door: 1800, window: 650, contingency: 15, cooling: 18 },
         leanTos: Object.fromEntries(WALLS.map(wall => [wall, { enabled: false, depth: 12, drop: 1, pitch: 2, inset: 0, enclosed: false }])),
         layers: Object.fromEntries(LAYERS.map(layer => [layer.id, {visible:true,locked:false}])),
-        measurements: []
+        measurements: [],
+        porches: Object.fromEntries(WALLS.map(wall => [wall, {enabled:false,depth:8,drop:1,pitch:1.5,inset:0,railing:false}])),
+        porchCorners: {ne:true,nw:true,se:true,sw:true},
+        lighting: {time:'day',interior:true,exterior:true,landscape:true}
       },
       items: []
     };
@@ -127,13 +130,16 @@
       roofPitch: number(raw.roofPitch, base.roofPitch, 1, 12, 'Roof pitch'),
       environment: choice(raw.environment, base.environment, ['meadow', 'desert', 'studio'], 'Environment'),
       labels: boolean(raw.labels, base.labels, 'Labels'), snap: boolean(raw.snap, base.snap, 'Snap'),
-      colors: {}, cost: {}, leanTos: {}, layers: {}, measurements: []
+      colors: {}, cost: {}, leanTos: {}, layers: {}, measurements: [],porches:{},porchCorners:{},lighting:{}
     };
     state.wainscotHeight = number(raw.wainscotHeight, Math.min(base.wainscotHeight, state.wallHeight), 0, state.wallHeight, 'Wainscot height');
     const colors = raw.colors === undefined ? {} : object(raw.colors, 'Colors');
     for (const key of Object.keys(base.colors)) state.colors[key] = color(colors[key], base.colors[key], `${key} color`);
     const costs = raw.cost === undefined ? {} : object(raw.cost, 'Cost assumptions');
     for (const key of Object.keys(base.cost)) state.cost[key] = number(costs[key], base.cost[key], 0, 1000000, `${key} cost`);
+    const lighting=raw.lighting===undefined?{}:object(raw.lighting,'Lighting');
+    state.lighting.time=choice(lighting.time,'day',['day','dusk','night'],'Lighting time');
+    for(const key of ['interior','exterior','landscape'])state.lighting[key]=boolean(lighting[key],true,`${key} lighting`);
     const layers = raw.layers === undefined ? {} : object(raw.layers, 'Layers');
     for (const {id} of LAYERS) {
       const source = layers[id] === undefined ? {} : object(layers[id], `${id} layer`);
@@ -174,6 +180,16 @@
         throw new Error(`${wall} extension roof must leave at least 4 ft of outer clearance. Reduce depth, pitch, or drop.`);
       state.leanTos[wall] = lean;
     }
+    const porches=raw.porches===undefined?{}:object(raw.porches,'Porches');
+    for(const wall of WALLS){
+      const source=porches[wall]===undefined?{}:object(porches[wall],`${wall} porch`),ref=base.porches[wall];
+      const porch={enabled:boolean(source.enabled,false,`${wall} porch enabled`),depth:number(source.depth,ref.depth,4,20,`${wall} porch depth`),drop:number(source.drop,ref.drop,0,4,`${wall} porch drop`),pitch:number(source.pitch,ref.pitch,1,4,`${wall} porch pitch`),inset:number(source.inset,0,0,wallLength(state,wall)/2-2,`${wall} porch inset`),railing:boolean(source.railing,false,`${wall} porch railing`)};
+      if(porch.enabled&&state.leanTos[wall].enabled)throw new Error(`${wall} porch and lean-to cannot share the same wall. Disable one first.`);
+      if(porch.enabled&&state.wallHeight-porch.drop-porch.depth*porch.pitch/12<6.5)throw new Error(`${wall} porch roof must leave at least 6.5 ft of outer headroom. Reduce depth, pitch, or drop.`);
+      state.porches[wall]=porch;
+    }
+    const corners=raw.porchCorners===undefined?{}:object(raw.porchCorners,'Porch corners');
+    for(const key of ['ne','nw','se','sw'])state.porchCorners[key]=boolean(corners[key],true,`${key} porch corner`);
     const items = input.items.map((rawItem, i) => {
       object(rawItem, `Object ${i + 1}`);
       if (!TYPES.has(rawItem.t)) throw new Error(`Object ${i + 1} has an unknown type.`);
@@ -201,6 +217,9 @@
     const raw = { ...previous.state, ...patch };
     if (patch.colors !== undefined) raw.colors = { ...previous.state.colors, ...object(patch.colors, 'Colors') };
     if (patch.cost !== undefined) raw.cost = { ...previous.state.cost, ...object(patch.cost, 'Cost assumptions') };
+    if(patch.lighting!==undefined)raw.lighting={...previous.state.lighting,...object(patch.lighting,'Lighting')};
+    if(patch.porchCorners!==undefined)raw.porchCorners={...previous.state.porchCorners,...object(patch.porchCorners,'Porch corners')};
+    if(patch.porches!==undefined){object(patch.porches,'Porches');raw.porches=Object.fromEntries(WALLS.map(wall=>[wall,{...previous.state.porches[wall],...(patch.porches[wall]===undefined?{}:object(patch.porches[wall],`${wall} porch`))}]));}
     if (patch.layers !== undefined) {
       object(patch.layers, 'Layers');
       raw.layers = Object.fromEntries(LAYERS.map(({id}) => [id, {

@@ -27,7 +27,7 @@ This backlog supersedes the ordering in `garage-dreaming-roadmap.md`. That file 
 
 ## Second delivery: practical planning
 
-**UX-11 through UX-15 are implemented.** See `planning-experience-plan.md` and the second-delivery ledger in `ux-progress.md` for scope and verification. UX-16 onward remain queued.
+**UX-11 through UX-15 are implemented.** See `planning-experience-plan.md` and the second-delivery ledger in `ux-progress.md` for scope and verification. UX-16–19 now have a third-delivery milestone; UX-20 has a local foundation with cloud capabilities still queued. See `immersive-experience-plan.md`.
 
 | ID | Feature | Acceptance direction |
 |---|---|---|
@@ -42,6 +42,11 @@ This backlog supersedes the ordering in `garage-dreaming-roadmap.md`. That file 
 | UX-19 | Lighting and day/night | Interior lights, outdoor lighting, emissive signs and firepits. |
 | UX-20 | Cloud library and collaboration | Named designs, thumbnails, short share links and remixing. |
 | UX-21 | Cost and AI integration | Unify shell/extension configuration with existing estimate and Worker; user-configured endpoint retained. |
+| UX-22 | Floorplan-driven presentation renderings | Produce coherent exterior/interior views at the user's supplied rendering-quality target. See `rendering-vision.md` for shared-scene, architectural detail, PBR materials/assets, lighting and render-output milestones. |
+
+## Reference parity follow-up
+
+UX-23–28 cover per-wall assemblies, roof accessories, opening variants, direct 3D manipulation, extension detail and expanded catalog. Acceptance directions and verified/discovered distinctions are in [the reference audit](reference-ux-audit.md). UX-22/R-01–09 track the supplied presentation-rendering target.
 
 ## Questions queued for later
 
@@ -54,7 +59,7 @@ These are intentionally nonblocking; current assumptions are implementation deci
 5. Should designs be account-based or anonymous? Begin with browser storage and self-contained share links.
 6. What real vehicle/equipment dimensions and clearance rules should we ship? Preserve existing defaults and allow editing.
 7. Which device deserves the most polish? Support desktop and touch; prioritize desktop precision for this batch.
-8. Do we eventually need photorealism or a fast planning model? Extend dependency-free canvas rendering now; defer a full WebGL asset pipeline.
+8. The user confirmed presentation-quality rendering as the ultimate target with two supplied images. Keep the fast preview and build toward a shared scene/PBR/asset pipeline; resolution, latency and render budget remain queued.
 
 ## Boundaries
 
