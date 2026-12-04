@@ -5,8 +5,8 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(Model){
   'use strict';
   const palette={wall:'#d2d0c5',roof:'#596773',trim:'#263746',wainscot:'#354b52'};
-  const names={car:'Car',truck:'Truck',motorcycle:'Motorcycle',sxs:'Side by side',wakeboat:'Wake boat',bassboat:'Bass boat',lift:'Vehicle lift',bench:'Workbench',toolbox:'Toolbox',tablesaw:'Table saw',bandsaw:'Band saw',door:'Overhead door',window:'Window',office:'Office',bath:'Bathroom',sim:'Golf simulator',bar:'Bar',couch:'Couch',sign:'Sign',tree:'Tree',bush:'Bush',bed:'Flower bed',firepit:'Fire pit',grill:'Grill',driveway:'Driveway',parking:'Parking pad',patio:'Patio',custom:'Custom object'};
-  const heights={car:4.5,truck:6,motorcycle:3.5,sxs:6,wakeboat:6,bassboat:4,lift:10,bench:3,toolbox:4,tablesaw:3,bandsaw:6,office:8,bath:8,sim:9,bar:3.5,couch:3,sign:5,tree:14,bush:4,bed:.5,firepit:1.5,grill:4,driveway:.04,parking:.04,patio:.12,custom:4};
+  const names={desk:'Desk',chair:'Chair',table:'Table',car:'Car',truck:'Truck',motorcycle:'Motorcycle',sxs:'Side by side',wakeboat:'Wake boat',bassboat:'Bass boat',lift:'Vehicle lift',bench:'Workbench',toolbox:'Toolbox',tablesaw:'Table saw',bandsaw:'Band saw',door:'Overhead door',window:'Window',office:'Office',bath:'Bathroom',sim:'Golf simulator',bar:'Bar',couch:'Couch',sign:'Sign',tree:'Tree',bush:'Bush',bed:'Flower bed',firepit:'Fire pit',grill:'Grill',driveway:'Driveway',parking:'Parking pad',patio:'Patio',custom:'Custom object'};
+  const heights={desk:2.7,chair:3.3,table:2.7,car:4.5,truck:6,motorcycle:3.5,sxs:6,wakeboat:6,bassboat:4,lift:10,bench:3,toolbox:4,tablesaw:3,bandsaw:6,office:8,bath:8,sim:9,bar:3.5,couch:3,sign:5,tree:14,bush:4,bed:.5,firepit:1.5,grill:4,driveway:.04,parking:.04,patio:.12,custom:4};
 
   function project(x,y,z=0,view={}){
     const yaw=Number.isFinite(view.yaw)?view.yaw:.68;
@@ -274,7 +274,7 @@
       const centerInside=o.x+o.w/2>0&&o.x+o.w/2<W&&o.y+o.h/2>0&&o.y+o.h/2<D;
       if(shellVisible&&exterior&&centerInside&&o.layer!=='property')return;
       if(walk&&!centerInside)return;
-      const faceStart=faces.length,x=o.x,y=o.y,w=o.w,d=o.h,z=heights[o.t]||4,col=o.color||'#82a4ad';
+      const faceStart=faces.length,lineStart=lines.length,x=o.x,y=o.y,w=o.w,d=o.h,z=heights[o.t]||4,col=o.color||'#82a4ad';
       let points;
       if(['car','truck','sxs'].includes(o.t)){
         const vertical=d>=w;
@@ -390,6 +390,7 @@
       const pickPoints=[...points,[x,y,0],[x+w,y,0],[x+w,y+d,0],[x,y+d,0],
         [x,y,hitHeight],[x+w,y,hitHeight],[x+w,y+d,hitHeight],[x,y+d,hitHeight]];
       objects.push({index,points,pickPoints,...(o.t==='lift'?{hitParts:faces.slice(faceStart).map(f=>f.points)}:{}),label:o.name||o.text||names[o.t]||o.t});
+      if(o.floor==='upper'){const elevation=Model.itemElevation(doc,o),shift=p=>[p[0],p[1],p[2]+elevation];for(let i=faceStart;i<faces.length;i++)faces[i].points=faces[i].points.map(shift);for(let i=lineStart;i<lines.length;i++)lines[i].points=lines[i].points.map(shift);const hit=objects[objects.length-1];hit.points=hit.points.map(shift);hit.pickPoints=hit.pickPoints.map(shift);}
     });
     if(dark){
       const ambient=lighting.time==='dusk'?.64:.31;

@@ -2,9 +2,9 @@
 import * as THREE from './vendor/three/three.module.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { Reflector } from './vendor/three/Reflector.js';
-import {createLighting} from './designer-light-rig.js?v=handles-7';
-import {createAssetLibrary} from './designer-assets.js?v=handles-7';
-import {createPreviewInteraction} from './designer-preview-interaction.js?v=handles-7';
+import {createLighting} from './designer-light-rig.js?v=loft-edit-8';
+import {createAssetLibrary} from './designer-assets.js?v=loft-edit-8';
+import {createPreviewInteraction} from './designer-preview-interaction.js?v=loft-edit-8';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 
 const vector=p=>new THREE.Vector3(p[0],p[2],-p[1]);
@@ -88,13 +88,17 @@ export function create(canvas,{onError=()=>{},onAssetsStatus=()=>{},onSelect=()=
   function addMeshes(descriptors){
     // Batch by object and material so each editable group can move without rebuilding geometry.
     const batches=new Map();
-    for(const d of descriptors){const g=geometry(d);if(!g)continue;const mat=material(d.material,d.color),index=d.itemIndex??(/^vehicle-(\d+)-/.exec(d.id||'')?.[1]*1),owner=Number.isInteger(index)?index:-1,key=mat.uuid+':'+owner;let batch=batches.get(key);if(!batch)batches.set(key,batch={mat,owner,p:[],n:[],uv:[]});
+    for(const d of descriptors){const g=geometry(d);if(!g)continue;const mat=material(d.material,d.color),index=d.itemIndex??(/^(?:vehicle|opening)-(\d+)-/.exec(d.id||'')?.[1]*1),owner=Number.isInteger(index)?index:-1,key=mat.uuid+':'+owner;let batch=batches.get(key);if(!batch)batches.set(key,batch={mat,owner,p:[],n:[],uv:[]});
       for(const [name,key] of [['position','p'],['normal','n'],['uv','uv']]){const a=g.getAttribute(name).array;for(let i=0;i<a.length;i++)batch[key].push(a[i]);}g.dispose();}
     for(const b of batches.values()){const mat=b.mat,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));g.computeBoundingSphere();const mesh=new THREE.Mesh(g,mat);mesh.castShadow=!mat.transparent;mesh.receiveShadow=true;itemGroup(b.owner).add(mesh);}
   }
+  function elevated(mesh,height){
+    if(!height)return mesh;const copy={...mesh},lift=p=>[p[0],p[1],p[2]+height];
+    if(mesh.position)copy.position=lift(mesh.position);if(mesh.points)copy.points=mesh.points.map(lift);if(mesh.a){copy.a=lift(mesh.a);copy.b=lift(mesh.b);}return copy;
+  }
   function legacy(doc,replaced){
     const state={...doc.state,loft:{...doc.state.loft,enabled:false},lighting:{...doc.state.lighting,time:'day'},layers:{...doc.state.layers,shell:{...doc.state.layers.shell,visible:false}}};
-    const content={faces:[]};doc.items.forEach((o,index)=>{if(replaced.includes(o.t)||['door','window'].includes(o.t))return;const built=GarageScene.geometry({state,items:[o]},{visibility:'roof-off'});content.faces.push(...built.faces.map(f=>({...f,itemIndex:index})));});
+    const content={faces:[]};doc.items.forEach((o,index)=>{if(replaced.includes(o.t)||['door','window'].includes(o.t))return;if(!GarageModel.isVisible(doc,o))return;const source={...o};delete source.floor;const built=GarageScene.geometry({state,items:[source]},{visibility:'roof-off'});content.faces.push(...built.faces.map(f=>({...elevated(f,GarageModel.itemElevation(doc,o)),itemIndex:index})));});
     const extensions=GarageScene.geometry({state:{...doc.state,loft:{...doc.state.loft,enabled:false},lighting:{...doc.state.lighting,time:'day'}},items:[]},{visibility:'exterior'});
     const faces=content.faces.filter(f=>!['slab','foundation'].includes(f.kind)).concat(extensions.faces.filter(f=>/^(porch-|lean-|extension-|post$)/.test(f.kind)&&(!/roof/.test(f.kind)||doc.state.presentation.roofVisible)));
     function slot(f){if(f.emissive)return'emissive';if(/window/.test(f.kind))return'glass';if(/wheel|grille/.test(f.kind))return'rubber';if(/hub/.test(f.kind))return'chrome';if(/vehicle-body|vehicle-roof|truck-bed|boat-hull/.test(f.kind))return'paint';if(/deck|bench|post|railing/.test(f.kind))return'timber';if(/roof/.test(f.kind))return'roof';return'steel';}
@@ -105,8 +109,8 @@ export function create(canvas,{onError=()=>{},onAssetsStatus=()=>{},onSelect=()=
   function lighting(lights){const rig=createLighting(doc,lights);model.add(rig.group);scene.background=new THREE.Color(rig.background);scene.environmentIntensity=rig.environmentIntensity;scene.fog=new THREE.Fog(rig.background,rig.fogNear,rig.fogFar);}
   function update(next){
     const key=JSON.stringify(next);if(key===fingerprint)return;fingerprint=key;interaction.cancelGesture();doc=next;clearModel();seed=187;
-    const p=doc.state.presentation,structure=GarageArchitecture.build(doc,p),furniture=GarageFurnishings.build(doc,p),vehicles=GarageVehicles.build(doc,p),loft=GarageLoft.build(doc);
-    if(p.assets==='detailed'){for(let i=0;i<doc.items.length;i++){const item=doc.items[i];if(!GarageModel.isVisible(doc,item)||!['couch','office'].includes(item.t))continue;const detailed=assetLibrary.furniture(item);if(detailed.replaced.size){itemGroup(i).add(detailed.group);furniture.meshes=furniture.meshes.filter(m=>m.itemIndex!==i||(!detailed.replaced.has('*')&&!detailed.replaced.has(m.kind)));}}for(const a of loft.assetItems||[]){if(!['couch','office'].includes(a.item.t))continue;const detailed=assetLibrary.furniture(a.item,a.elevation,a.mirror);if(detailed.replaced.size){model.add(detailed.group);loft.meshes=loft.meshes.filter(m=>m.assetGroup!==a.id||(!detailed.replaced.has('*')&&!detailed.replaced.has(m.kind)));}}}
+    const p=doc.state.presentation,structure=GarageArchitecture.build(doc,p),furniture=GarageFurnishings.build(doc,p),vehicles=GarageVehicles.build(doc,p),loft=GarageLoft.build(doc);furniture.meshes=furniture.meshes.map(mesh=>elevated(mesh,GarageModel.itemElevation(doc,doc.items[mesh.itemIndex])));
+    if(p.assets==='detailed'){for(let i=0;i<doc.items.length;i++){const item=doc.items[i];if(!GarageModel.isVisible(doc,item)||!['couch','office','desk','chair'].includes(item.t))continue;const detailed=assetLibrary.furniture(item,GarageModel.itemElevation(doc,item));if(detailed.replaced.size){itemGroup(i).add(detailed.group);furniture.meshes=furniture.meshes.filter(m=>m.itemIndex!==i||(!detailed.replaced.has('*')&&!detailed.replaced.has(m.kind)));}}for(const a of loft.assetItems||[]){if(!['couch','office'].includes(a.item.t))continue;const detailed=assetLibrary.furniture(a.item,a.elevation,a.mirror);if(detailed.replaced.size){model.add(detailed.group);loft.meshes=loft.meshes.filter(m=>m.assetGroup!==a.id||(!detailed.replaced.has('*')&&!detailed.replaced.has(m.kind)));}}}
     onAssetsStatus(p.assets==='detailed'?assetLibrary.status():'');
     const descriptors=structure.meshes.concat(furniture.meshes,vehicles.meshes,loft.meshes.map(({itemIndex,...mesh})=>mesh),legacy(doc,[...furniture.replacedTypes,...vehicles.replacedTypes]));
     const s=doc.state,span=Math.max(s.shopW,s.shopD)*3;

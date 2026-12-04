@@ -64,11 +64,12 @@
     }
     function furnishing(type,fx,fy,fw,fd,color,mirror=false){
       const item={t:type,x:fx,y:fy,w:fw,h:fd,layer:'building',group:'rooms',color},assetGroup=`loft-${type}`;
-      assetItems.push({id:assetGroup,item:{...item},elevation:E,mirror});
+      if(doc.state.loft.furnishingMode!=='custom')assetItems.push({id:assetGroup,item:{...item},elevation:E,mirror});
       const virtual={state:{...doc.state,wallHeight:RH+.4},items:[item]};
       const built=Furnishings.build(virtual),baseHeight=Math.min(8,RH),heightScale=RH/baseHeight;
       const partitions=new Set(['office-partition','office-glazing','partition-cap','glazing-mullion','door-header','front-transom']);
       for(const mesh of built.meshes){
+        if(doc.state.loft.furnishingMode==='custom'&&!partitions.has(mesh.kind)&&mesh.kind!=='room-floor')continue;
         const scale=partitions.has(mesh.kind)?heightScale:1,copy={...mesh,id:`loft-furnishing-${serial++}-${mesh.kind}`,assetGroup};
         const transform=p=>[mirror?fx+fw-(p[0]-fx):p[0],p[1],E+p[2]*scale];
         if(mesh.position)copy.position=transform(mesh.position);
@@ -82,7 +83,7 @@
       furnishing('office',x+.25,y+.25,w-.5,d-.5,'#9c8b6a',layout.stairs.x===x);
       box('loft-office-ceiling','loft-room-ceiling','wall',[x+w/2,y+d/2,E+RH-.075],[w,d,.15],'#dfddd3');
       // The room's front glazing is the guard, with its door aligned to the stairs.
-    }else if(room==='lounge'){
+    }else if(room==='lounge'&&doc.state.loft.furnishingMode!=='custom'){
       furnishing('couch',x+.5,y+d*.28,Math.min(8,w*.52),Math.min(4,d*.3),'#886a50');
       furnishing('bar',x+w*.52,y+d*.7,w*.43,d*.25,'#8c7352');
       box('loft-coffee-table','loft-lounge','timber',[x+w*.38,y+d*.47,E+1.35],[Math.min(4,w*.28),Math.min(2,d*.15),.25],'#a18a66');

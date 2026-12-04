@@ -19,7 +19,7 @@ export function createAssetLibrary(onChange=()=>{}){
   }
   function instance(type,rect,height,elevation=0,mirror=false,room=null){
     const r=request(type);if(r.status!=='ready')return null;
-    const long=type==='sofa'&&rect.h>rect.w;
+    const long=['sofa','desk'].includes(type)&&rect.h>rect.w;
     const scale=Math.min((long?rect.h:rect.w)*.94/r.size.x,(long?rect.w:rect.h)*.94/r.size.z,height/r.size.y);
     const group=r.scene.clone(true);group.scale.setScalar(scale);
     if(long)group.rotation.y=Math.PI/2;if(type==='chair')group.rotation.y=Math.PI;
@@ -31,6 +31,8 @@ export function createAssetLibrary(onChange=()=>{}){
     if(item.t==='couch'){
       const sofa=instance('sofa',{x,y,w,h},3.1,elevation,mirror,item);
       if(sofa){group.add(sofa);replaced.add('*');}
+    }else if(item.t==='desk'||item.t==='chair'){
+      const loaded=instance(item.t,{x,y,w,h},item.t==='desk'?2.67:3.3,elevation,mirror,item);if(loaded){group.add(loaded);if(item.t==='chair')replaced.add('*');else for(const k of ['desk-top','desk-leg','desk-pedestal'])replaced.add(k);}
     }else if(item.t==='office'){
       const desk=instance('desk',{x:x+w*.1,y:y+h*.58,w:w*.66,h:h*.32},2.66,elevation,mirror,item);
       if(desk){group.add(desk);for(const k of ['desk-top','desk-leg','desk-pedestal','desk-drawer'])replaced.add(k);}

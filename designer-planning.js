@@ -12,7 +12,7 @@
   const opening=o=>o.t==='door'||o.t==='window';
   const property=o=>o.layer==='property'||outside.has(o.t);
   function layerKey(o){return o.group||(o.t==='custom'&&o.layer==='property'?'property':groups[o.t]||'workshop');}
-  function visible(doc,o){return !doc.state.layers||!doc.state.layers[layerKey(o)]||doc.state.layers[layerKey(o)].visible!==false;}
+  function visible(doc,o){return Model.isVisible(doc,o);}
   function finite(v,label){if(typeof v!=='number'||!Number.isFinite(v))throw new Error(`${label} must be a finite number.`);return v;}
   function point(p,label){if(!p||typeof p!=='object')throw new Error(`${label} must contain x and y.`);finite(p.x,`${label} x`);finite(p.y,`${label} y`);return p;}
   function validate(doc){
@@ -63,9 +63,9 @@
         warnings.push({kind:'boundary',indices:[index],message:`${title(o,index)} extends outside the building.`,rect:{x:o.x,y:o.y,w:o.w,h:o.h}});
     }
     const loft=Model.loftLayout(doc);
-    if(loft&&doc.state.layers?.rooms?.visible!==false){for(const {o,index} of active){if(opening(o)||property(o))continue;if(loft.posts.some(p=>intersection(o,{x:p[0]-.2,y:p[1]-.2,w:.4,h:.4})))warnings.push({kind:'loft-support',indices:[index],message:title(o,index)+' overlaps a loft support post.'});if(intersection(o,loft.stairs))warnings.push({kind:'loft-stairs',indices:[index],message:title(o,index)+' blocks the loft stair footprint.',rect:loft.stairs});const high={lift:10,office:8,bath:8,sim:9,truck:6,bandsaw:6}[o.t]||4;if(high>loft.elevation-.75&&intersection(o,{x:loft.x,y:loft.y,w:loft.w,h:loft.d}))warnings.push({kind:'loft-headroom',indices:[index],message:title(o,index)+' needs more space below the loft.',rect:{x:loft.x,y:loft.y,w:loft.w,h:loft.d}});}}
+    if(loft&&doc.state.layers?.rooms?.visible!==false){for(const {o,index} of active){if(o.floor==='upper'||opening(o)||property(o))continue;if(loft.posts.some(p=>intersection(o,{x:p[0]-.2,y:p[1]-.2,w:.4,h:.4})))warnings.push({kind:'loft-support',indices:[index],message:title(o,index)+' overlaps a loft support post.'});if(intersection(o,loft.stairs))warnings.push({kind:'loft-stairs',indices:[index],message:title(o,index)+' blocks the loft stair footprint.',rect:loft.stairs});const high={lift:10,office:8,bath:8,sim:9,truck:6,bandsaw:6}[o.t]||4;if(high>loft.elevation-.75&&intersection(o,{x:loft.x,y:loft.y,w:loft.w,h:loft.d}))warnings.push({kind:'loft-headroom',indices:[index],message:title(o,index)+' needs more space below the loft.',rect:{x:loft.x,y:loft.y,w:loft.w,h:loft.d}});}}
     for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++){
-      const a=active[i].o,b=active[j].o,indices=[active[i].index,active[j].index];
+      const a=active[i].o,b=active[j].o,indices=[active[i].index,active[j].index];if((a.floor==='upper')!==(b.floor==='upper'))continue;
       if(opening(a)||opening(b)){
         if(!opening(a)||!opening(b))continue;
         const aa=interval(a),bb=interval(b);
@@ -82,30 +82,30 @@
       if(door.t!=='door')continue;
       const rect=doorZone(door,doc.state,clearance);
       for(const {o,index} of active){
-        if(index===doorIndex||opening(o)||property(o)||!intersection(rect,o))continue;
+        if(o.floor==='upper'||index===doorIndex||opening(o)||property(o)||!intersection(rect,o))continue;
         warnings.push({kind:'door-access',indices:[doorIndex,index],message:`${title(o,index)} blocks the ${clearance} ft inside approach to ${title(door,doorIndex)}.`,rect:{...rect}});
       }
     }
     return warnings;
   }
   function clearances(doc,index){
-    const o=selection(doc,index),s=doc.state;
-    if(opening(o)||property(o)||!visible(doc,o)||!inside(o,s))return[];
-    const cx=o.x+o.w/2,cy=o.y+o.h/2;
+    const o=selection(doc,index),s=doc.state;if(opening(o)||property(o)||!visible(doc,o)||!inside(o,s))return[];
+    const l=o.floor==='upper'?Model.loftLayout(doc):null,b=l||{x:0,y:0,w:s.shopW,d:s.shopD},cx=o.x+o.w/2,cy=o.y+o.h/2;
     return[
-      {wall:'north',distance:Math.max(0,o.y),from:{x:cx,y:o.y},to:{x:cx,y:0}},
-      {wall:'east',distance:Math.max(0,s.shopW-o.x-o.w),from:{x:o.x+o.w,y:cy},to:{x:s.shopW,y:cy}},
-      {wall:'south',distance:Math.max(0,s.shopD-o.y-o.h),from:{x:cx,y:o.y+o.h},to:{x:cx,y:s.shopD}},
-      {wall:'west',distance:Math.max(0,o.x),from:{x:o.x,y:cy},to:{x:0,y:cy}}
+      {wall:'north',distance:Math.max(0,o.y-b.y),from:{x:cx,y:o.y},to:{x:cx,y:b.y}},
+      {wall:'east',distance:Math.max(0,b.x+b.w-o.x-o.w),from:{x:o.x+o.w,y:cy},to:{x:b.x+b.w,y:cy}},
+      {wall:'south',distance:Math.max(0,b.y+b.d-o.y-o.h),from:{x:cx,y:o.y+o.h},to:{x:cx,y:b.y+b.d}},
+      {wall:'west',distance:Math.max(0,o.x-b.x),from:{x:o.x,y:cy},to:{x:b.x,y:cy}}
     ];
   }
   function measure(a,b){point(a,'Start point');point(b,'End point');return Math.hypot(b.x-a.x,b.y-a.y);}
   function snap(doc,index,candidate,tolerance=.5){
     const o=selection(doc,index);point(candidate,'Position');finite(tolerance,'Snap tolerance');
     if(tolerance<0||tolerance>1000)throw new Error('Snap tolerance must be between 0 and 1000 ft.');
-    const targets={x:[0,doc.state.shopW/2,doc.state.shopW],y:[0,doc.state.shopD/2,doc.state.shopD]};
+    const loft=o.floor==='upper'?Model.loftLayout(doc):null,bounds=loft||{x:0,y:0,w:doc.state.shopW,d:doc.state.shopD};
+    const targets={x:[bounds.x,bounds.x+bounds.w/2,bounds.x+bounds.w],y:[bounds.y,bounds.y+bounds.d/2,bounds.y+bounds.d]};
     doc.items.forEach((target,i)=>{
-      if(i===index||!visible(doc,target))return;
+      if(i===index||!visible(doc,target)||(target.floor==='upper')!==(o.floor==='upper'))return;
       targets.x.push(target.x,target.x+target.w/2,target.x+target.w);
       targets.y.push(target.y,target.y+target.h/2,target.y+target.h);
     });

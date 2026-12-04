@@ -4,7 +4,7 @@
   else root.GarageFurnishings=factory(root.GarageModel);
 })(typeof globalThis==='object'?globalThis:this,function(Model){
   'use strict';
-  const handled=Object.freeze(['office','bath','bar','couch']);
+  const handled=Object.freeze(['office','bath','bar','couch','desk','chair','table']);
 
   function build(doc,options={}){
     const meshes=[];
@@ -55,7 +55,16 @@
           solid('door-header','trim',.28,0,height-.25,.44,depth,.2,'#34434b');
         }
       }
-      if(item.t==='office'){
+      if(item.t==='desk'||item.t==='table'){
+        solid('desk-top','timber',.015,.015,2.5,.97,.97,.17,tint);
+        for(const u of [.05,.89])for(const v of [.06,.87])solid('desk-leg','steel',u,v,0,.045,.055,2.5,'#40525b');
+        if(item.t==='desk'){solid('desk-pedestal','paint',.07,.17,0,.24,.66,2.3,'#8b9798');solid('monitor-screen','paint',.44,.82,2.83,.34,.035,1.02,'#263c48');solid('keyboard','paint',.48,.39,2.68,.3,.2,.04,'#263c48');}
+      }else if(item.t==='chair'){
+        cylinder('chair-base','chrome',.5,.5,0,.33,.12,'#84949a');cylinder('chair-pedestal','chrome',.5,.5,.12,.045,1.22,'#84949a');
+        solid('chair-seat','leather',.1,.1,1.35,.8,.78,.3,tint,'sphere');solid('chair-back','leather',.08,.79,1.6,.84,.12,1.5,tint,'sphere');
+        for(const u of [.05,.9])solid('chair-arm','steel',u,.22,1.4,.05,.5,.65,'#53666c');
+      }else if(item.t==='office'){
+
         room('office-partition',true);
         solid('desk-top','timber',.16,.64,2.5,.53,.2,.16,'#ac8b60');
         for(const u of [.18,.64])for(const v of [.66,.8])solid('desk-leg','steel',u,v,0,.02,.02,2.5,'#3d4d53');

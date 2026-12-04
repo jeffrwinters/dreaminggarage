@@ -27,16 +27,16 @@ export function createPreviewInteraction({canvas,camera,scene,controls,getModel,
   function down(e){if(!isActive()||e.button!==0||e.shiftKey)return;
     if(drag){cancelGesture();
     return;}const hits=ray(e).intersectObject(getModel(),true);
-    let hit,index=-1;for(const h of hits){if(h.object.material?.transparent||h.object.isReflector)continue;
+    let hit,index=-1;for(const h of hits){if(h.object.isReflector)continue;
     let object=h.object;while(object&&object!==getModel()&&!Number.isInteger(object.userData.itemIndex))object=object.parent;
-    if(Number.isInteger(object?.userData.itemIndex)){hit=h;index=object.userData.itemIndex;}break;}if(index<0){select(-1);
+    const owner=object?.userData.itemIndex,item=getDoc().items[owner];if(h.object.material?.transparent&&!['door','window'].includes(item?.t))continue;if(Number.isInteger(owner)){hit=h;index=owner;}break;}if(index<0){select(-1);
     onSelect(-1);
     return;}e.stopImmediatePropagation();
     controls.enabled=false;
     select(index);
     onSelect(index);
     if(GarageModel.isLocked(getDoc(),getDoc().items[index])){controls.enabled=true;
-    return;}const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-hit.point.y);
+    return;}const item=getDoc().items[index],opening=['door','window'].includes(item.t),normal=!opening?new THREE.Vector3(0,1,0):new THREE.Vector3(...(['north','south'].includes(item.wall)?[0,0,1]:[1,0,0])),plane=new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point);
     drag={id:e.pointerId,index,plane,start:hit.point.clone(),screen:[e.clientX,e.clientY],delta:{x:0,y:0},moved:false};
     canvas.setPointerCapture(e.pointerId);
     canvas.style.cursor='grabbing';}
@@ -45,14 +45,25 @@ export function createPreviewInteraction({canvas,camera,scene,controls,getModel,
     if(Math.hypot(e.clientX-drag.screen[0],e.clientY-drag.screen[1])<4&&!drag.moved)return;
     const p=ray(e).ray.intersectPlane(drag.plane,new THREE.Vector3());
     if(!p)return;
-    const o=getDoc().items[drag.index];
-    let x=o.x+p.x-drag.start.x,y=o.y-p.z+drag.start.z;
-    if(getDoc().state.snap){x=Math.round(x);y=Math.round(y);}if(Math.abs(x)>1000||Math.abs(y)>1000)return;drag.delta={x:x-o.x,y:y-o.y};drag.moved=true;getGroups().get(drag.index).position.set(drag.delta.x,0,-drag.delta.y);
+    const doc=getDoc(),o=doc.items[drag.index],opening=['door','window'].includes(o.t);
+    let x=o.x+p.x-drag.start.x,y=o.y-p.z+drag.start.z,z=o.sill+(p.y-drag.start.y);
+    if(doc.state.snap){x=Math.round(x);y=Math.round(y);z=Math.round(z);}
+    if(![x,y].every(Number.isFinite)||Math.abs(x)>1000||Math.abs(y)>1000)return;
+    if(opening){
+      const horizontal=['north','south'].includes(o.wall),length=horizontal?doc.state.shopW:doc.state.shopD;
+      const offset=Math.max(0,Math.min(length-o.openingWidth,horizontal?x:y));
+      x=horizontal?offset:o.x;y=horizontal?o.y:offset;
+      z=o.t==='window'?Math.max(0,Math.min(doc.state.wallHeight-o.openingHeight,z)):0;
+    }else if(o.floor==='upper'){
+      const placed=GarageModel.placeUpper(doc,{...o,x,y});x=placed.x;y=placed.y;
+    }
+    drag.delta={x:x-o.x,y:y-o.y,...(opening?{z:z-o.sill}:{})};drag.moved=true;
+    getGroups().get(drag.index).position.set(drag.delta.x,drag.delta.z||0,-drag.delta.y);
     select(drag.index);}
   function up(e){if(!drag||e.pointerId!==drag.id)return;
     e.stopImmediatePropagation();
     const finished=drag;cancelGesture();
-    if(e.type==='pointerup'&&finished.moved&&(finished.delta.x||finished.delta.y))onMove(finished.index,finished.delta);}
+    if(e.type==='pointerup'&&finished.moved&&(finished.delta.x||finished.delta.y||finished.delta.z))onMove(finished.index,finished.delta);}
   canvas.addEventListener('pointerdown',down,true);
     canvas.addEventListener('pointermove',move,true);
     canvas.addEventListener('pointerup',up,true);

@@ -6,7 +6,8 @@
 })(typeof globalThis === 'object' ? globalThis : this, function () {
   'use strict';
   const WALLS = ['north', 'east', 'south', 'west'];
-  const TYPES = new Set('car truck motorcycle sxs wakeboat bassboat lift bench toolbox tablesaw bandsaw door window office bath sim bar couch sign tree bush bed firepit grill driveway parking patio custom'.split(' '));
+  const TYPES = new Set('car truck motorcycle sxs wakeboat bassboat lift bench toolbox tablesaw bandsaw door window office bath sim bar couch desk chair table sign tree bush bed firepit grill driveway parking patio custom'.split(' '));
+  const UPPER_TYPES=Object.freeze(['desk','chair','table','couch','bar','bench','toolbox','custom']);
   const OUTSIDE = new Set('tree bush bed firepit grill driveway parking patio'.split(' '));
   const LAYERS = Object.freeze([
     {id:'shell',label:'Building shell'}, {id:'openings',label:'Doors & windows'},
@@ -19,7 +20,7 @@
     openings: new Set('door window'.split(' ')),
     vehicles: new Set('car truck motorcycle sxs wakeboat bassboat'.split(' ')),
     workshop: new Set('lift bench toolbox tablesaw bandsaw'.split(' ')),
-    rooms: new Set('office bath sim bar couch sign'.split(' ')),
+    rooms: new Set('office bath sim bar couch desk chair table sign'.split(' ')),
     landscaping: new Set('tree bush bed firepit grill'.split(' ')),
     property: new Set('driveway parking patio'.split(' '))
   };
@@ -29,8 +30,17 @@
     for (const [key,types] of Object.entries(GROUP_TYPES)) if (types.has(item.t)) return key;
     return 'workshop';
   }
-  function isVisible(doc,item) { return doc.state.layers?.[layerKey(item)]?.visible !== false; }
-  function isLocked(doc,item) { return doc.state.layers?.[layerKey(item)]?.locked === true; }
+  function isVisible(doc,item) { return (item.floor!=='upper'||(doc.state.loft?.enabled&&doc.state.layers?.rooms?.visible!==false))&&doc.state.layers?.[layerKey(item)]?.visible !== false; }
+  function isLocked(doc,item) { return (item.floor==='upper'&&doc.state.layers?.rooms?.locked===true)||doc.state.layers?.[layerKey(item)]?.locked === true; }
+  function itemElevation(doc,item){return item.floor==='upper'?doc.state.loft.elevation:0;}
+  function placeUpper(doc,item){
+    if(!UPPER_TYPES.includes(item.t))throw new Error('Only furniture and small workshop items can be placed upstairs.');
+    const l=doc.state.loft;if(!l)throw new Error('Add a loft before placing upper furniture.');
+    if(![item.x,item.y,item.w,item.h].every(Number.isFinite)||item.w<=0||item.h<=0)throw new Error('Upper item dimensions and position must be valid numbers.');
+    if(item.w>l.width||item.h>l.depth)throw new Error('This item is too large to fit the loft. Resize or remove it first.');
+    const clean=(value,min,max)=>Math.max(min,Math.min(max,Math.round(value*1e6)/1e6));
+    return{...item,floor:'upper',layer:'building',x:clean(item.x,l.x,l.x+l.width-item.w),y:clean(item.y,l.y,l.y+l.depth-item.h)};
+  }
   const MAX_TOKEN = 300000;
   const clone = value => JSON.parse(JSON.stringify(value));
   const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -79,7 +89,7 @@
         porches: Object.fromEntries(WALLS.map(wall => [wall, {enabled:false,depth:8,drop:1,pitch:1.5,inset:0,railing:false}])),
         porchCorners: {ne:true,nw:true,se:true,sw:true},
         lighting: {time:'day',interior:true,exterior:true,landscape:true},
-        loft: {enabled:false,x:2,y:42,width:20,depth:16,elevation:9,roomHeight:7.5,room:'office',stairs:'right',railing:'glass'},
+        loft: {enabled:false,x:2,y:42,width:20,depth:16,elevation:9,roomHeight:7.5,room:'office',stairs:'right',railing:'glass',furnishingMode:'automatic'},
         presentation: {wallFinish:'steel',framing:'timber',floor:'polished',doorsOpen:true,roofVisible:true,exposure:1,lightTemperature:3200,lightIntensity:1,shadowSoftness:'soft',assets:'detailed',cameras:[]}
       },
       items: []
@@ -199,7 +209,7 @@
     for(const key of ['ne','nw','se','sw'])state.porchCorners[key]=boolean(corners[key],true,`${key} porch corner`);
     const loft=raw.loft===undefined?{}:object(raw.loft,'Loft');
     const loftWidth=Math.min(20,state.shopW-4),loftDepth=Math.min(16,state.shopD-4);
-    state.loft={enabled:boolean(loft.enabled,false,'Enable loft'),x:number(loft.x,2,0,200,'Loft X'),y:number(loft.y,state.shopD-loftDepth-2,0,300,'Loft Y'),width:number(loft.width,loftWidth,8,200,'Loft width'),depth:number(loft.depth,loftDepth,8,300,'Loft depth'),elevation:number(loft.elevation,9,8,16,'Loft elevation'),roomHeight:number(loft.roomHeight,7.5,6.5,12,'Upper room height'),room:choice(loft.room,'office',['office','lounge','open'],'Upper room'),stairs:choice(loft.stairs,'right',['left','right'],'Stair side'),railing:choice(loft.railing,'glass',['glass','steel'],'Loft railing')};
+    state.loft={enabled:boolean(loft.enabled,false,'Enable loft'),x:number(loft.x,2,0,200,'Loft X'),y:number(loft.y,state.shopD-loftDepth-2,0,300,'Loft Y'),width:number(loft.width,loftWidth,8,200,'Loft width'),depth:number(loft.depth,loftDepth,8,300,'Loft depth'),elevation:number(loft.elevation,9,8,16,'Loft elevation'),roomHeight:number(loft.roomHeight,7.5,6.5,12,'Upper room height'),room:choice(loft.room,'office',['office','lounge','open'],'Upper room'),stairs:choice(loft.stairs,'right',['left','right'],'Stair side'),railing:choice(loft.railing,'glass',['glass','steel'],'Loft railing'),furnishingMode:choice(loft.furnishingMode,'automatic',['automatic','custom'],'Loft furnishings')};
     if(state.loft.enabled){const l=state.loft,run=Math.ceil(l.elevation/.6)*.8;if(l.x+l.width>state.shopW||l.y+l.depth>state.shopD||l.y-run<0)throw Error('Loft platform and stairs must fit inside the building. Move it back or reduce its size.');if(l.elevation+l.roomHeight+.8>state.wallHeight)throw Error('Raise the wall height to at least '+(l.elevation+l.roomHeight+.8).toFixed(1)+' ft for the loft and upper room.');}
     const items = input.items.map((rawItem, i) => {
       object(rawItem, `Object ${i + 1}`);
@@ -217,6 +227,7 @@
           openingWidth: rawItem.openingWidth, openingHeight: rawItem.openingHeight, sill: rawItem.sill }, state);
         item.layer = 'building';
       }
+      if(rawItem.floor!==undefined&&rawItem.floor!=='ground'){choice(rawItem.floor,undefined,['upper'],'Item floor');const fitted=placeUpper({state},item),l=state.loft;if(item.x<l.x-1e-7||item.y<l.y-1e-7||item.x+item.w>l.x+l.width+1e-7||item.y+item.h>l.y+l.depth+1e-7)throw new Error('Upper furniture must fit inside the loft footprint.');item=fitted;}
       if (rawItem.group !== undefined) item.group = choice(rawItem.group, undefined, OBJECT_GROUPS, 'Object group');
       return item;
     });
@@ -247,6 +258,7 @@
     // Validate the requested shell first, then reconcile openings to the new dimensions.
     const state = normalize({ state: raw, items: [] }).state;
     const items = previous.items.map(item => {
+      if(item.floor==='upper')return placeUpper({state},{...item,x:item.x+state.loft.x-previous.state.loft.x,y:item.y+state.loft.y-previous.state.loft.y});
       if (item.t !== 'door' && item.t !== 'window') return item;
       const width = Math.min(item.openingWidth, wallLength(state, item.wall));
       const height = Math.min(item.openingHeight, state.wallHeight);
@@ -255,6 +267,20 @@
     return normalize({ version: 2, state, items });
   }
   function loftLayout(doc){const l=doc.state.loft;if(!l?.enabled)return null;const steps=Math.ceil(l.elevation/.6),run=steps*.8;return{x:l.x,y:l.y,w:l.width,d:l.depth,elevation:l.elevation,roomHeight:l.roomHeight,room:l.room,railing:l.railing,stairs:{x:l.stairs==='left'?l.x:l.x+l.width-3.5,y:l.y-run,w:3.5,d:run,h:run,steps},posts:[[l.x+.2,l.y+.2],[l.x+l.width-.2,l.y+.2],[l.x+.2,l.y+l.depth-.2],[l.x+l.width-.2,l.y+l.depth-.2]]};}
+  function customizeLoft(doc){
+    const next=normalize(doc),l=next.state.loft;if(!l.enabled)throw new Error('Enable a loft before customizing upstairs.');
+    if(l.furnishingMode==='custom')return next;l.furnishingMode='custom';
+    const add=(t,name,x,y,w,h,color)=>next.items.push(placeUpper(next,{t,name,x,y,w,h,color,layer:'building',group:'rooms',floor:'upper'}));
+    if(l.room==='office'){
+      const w=Math.min(6,l.width*.4),h=Math.min(3,l.depth*.25),dx=l.x+l.width*.2,dy=l.y+l.depth*.65;
+      add('desk','Upstairs desk',dx,dy,w,h,'#a68a64');add('chair','Desk chair',dx+w*.45-1.2,dy-2.8,2.4,2.4,'#405058');
+    }else if(l.room==='lounge'){
+      add('couch','Upstairs sofa',l.x+.5,l.y+l.depth*.28,Math.min(8,l.width*.52),Math.min(4,l.depth*.3),'#886a50');
+      add('bar','Upstairs kitchenette',l.x+l.width*.52,l.y+l.depth*.7,l.width*.43,l.depth*.25,'#8c7352');
+      add('table','Coffee table',l.x+l.width*.25,l.y+l.depth*.5,Math.min(4,l.width*.3),Math.min(2,l.depth*.2),'#a18a66');
+    }
+    return normalize(next);
+  }
   function createHistory(initial, limit = 60) {
     if (!Number.isInteger(limit) || limit < 2 || limit > 500) throw new Error('History size must be an integer from 2 to 500.');
     let entries = [normalize(initial)], index = 0;
@@ -297,5 +323,5 @@
       return normalize(JSON.parse(json));
     } catch (error) { throw new Error(`Cannot open share link: ${error.message}`); }
   }
-  return { defaults, normalize, loftLayout, placeOpening, updateBuilding, createHistory, encode, decode, LAYERS, layerKey, isVisible, isLocked };
+  return { defaults, normalize, loftLayout, itemElevation, placeUpper, customizeLoft, UPPER_TYPES, placeOpening, updateBuilding, createHistory, encode, decode, LAYERS, layerKey, isVisible, isLocked };
 });
