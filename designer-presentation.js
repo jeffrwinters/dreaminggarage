@@ -2,9 +2,9 @@
 import * as THREE from './vendor/three/three.module.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
 import { Reflector } from './vendor/three/Reflector.js';
-import {createLighting} from './designer-light-rig.js?v=loft-edit-8';
-import {createAssetLibrary} from './designer-assets.js?v=loft-edit-8';
-import {createPreviewInteraction} from './designer-preview-interaction.js?v=loft-edit-8';
+import {createLighting} from './designer-light-rig.js?v=window-height-9';
+import {createAssetLibrary} from './designer-assets.js?v=window-height-9';
+import {createPreviewInteraction} from './designer-preview-interaction.js?v=window-height-9';
 import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
 
 const vector=p=>new THREE.Vector3(p[0],p[2],-p[1]);
